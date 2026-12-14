@@ -1,0 +1,49 @@
+# Netlify settings for the Lord's Gym site.
+# The public site is the /site folder; there is no build step. tools/ and docs/ are never published.
+[build]
+  publish = "site"
+
+# Security headers on every page
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+# Fonts never change name-for-content, so they can be cached for a year
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Photos, the 3D data and three.js: cache for a week, then check for a newer copy
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+[[headers]]
+  for = "/js/body-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+
+# The body-scan page is a draft until the coach approves it: keep it out of search results
+[[headers]]
+  for = "/body-scan.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# Pretty URL for the draft page: /body-scan works as well as /body-scan.html
+[[redirects]]
+  from = "/body-scan"
+  to = "/body-scan.html"
+  status = 200
