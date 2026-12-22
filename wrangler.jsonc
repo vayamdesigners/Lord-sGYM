@@ -1,0 +1,6 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "lords-gym-website",
+  "compatibility_date": "2026-12-12",
+  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+}

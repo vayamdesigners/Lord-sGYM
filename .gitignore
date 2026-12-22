@@ -1,20 +1,4 @@
-# OS and editor clutter
-.DS_Store
-Thumbs.db
-desktop.ini
-*.swp
-.idea/
-
-# Python (tools/)
-__pycache__/
-*.pyc
-.venv/
-
-# Node, if you ever add tooling
 node_modules/
-
-# Netlify CLI and local working files
+.wrangler/
 .netlify/
-.taste-skill/
-cursor-preview.html
-*.log
+.DS_Store

@@ -1,0 +1,221 @@
+/* Lord's Gym: everything the pages do. No dependencies, no build step.
+   Each block looks for its own markup and does nothing on pages that do not have it. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var store = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  var reduced = mq('(prefers-reduced-motion: reduce)'), fine = mq('(pointer: fine)');
+  var scrollFns = [], resizeFns = [], PHONE = '916305814045';
+  var LG = window.LG = {
+    $: $, $$: $$, clamp: clamp, reduced: reduced, fine: fine,
+    onScroll: function (fn) { scrollFns.push(fn); fn(window.scrollY, window.innerHeight); }, onResize: function (fn) { resizeFns.push(fn); },
+    wa: function (t) { return 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(t); },
+    /* the plates remember how far they have turned, so they carry on from page to page */
+    turn: function () { return turn0; }
+  };
+  var turn0 = parseFloat(store.get('lg-turn')) || 0;
+
+  /* ---------- the path: five plates, one per page ---------- */
+  var PATH = [
+    { id: 'wellness', name: 'Wellness' }, { id: 'training', name: 'Training' }, { id: 'plan', name: 'The plan' }, { id: 'results', name: 'Results' }, { id: 'visit', name: 'Visit' }
+  ];
+  var here = document.body.dataset.page, seen = (store.get('lg-seen') || '').split(',').filter(Boolean);
+  if (PATH.some(function (p) { return p.id === here; }) && seen.indexOf(here) < 0) { seen.push(here); store.set('lg-seen', seen.join(',')); }
+
+  $$('[data-bar]').forEach(function (bar) {
+    var next = bar.dataset.bar, html = '';
+    PATH.forEach(function (p) {
+      var on = seen.indexOf(p.id) > -1, isNext = p.id === next;
+      if (!on && !isNext) { if (next !== 'done') return; }
+      html += (on || isNext) ? '<span class="bp bp-' + p.id + (isNext && !on ? ' bp-next' : '') + '"><b>' + p.name + '</b></span>'
+        : '<a class="bp bp-missing" href="' + p.id + '.html"><b>' + p.name + '</b></a>';
+    });
+    $('.bar-plates', bar).innerHTML = html;
+    if (next === 'done') {
+      var left = PATH.filter(function (p) { return seen.indexOf(p.id) < 0; }), h = $('[data-loaded-title]'), t = $('[data-loaded-text]');
+      if (left.length && h) { h.textContent = left.length === 1 ? 'One plate to go' : left.length + ' plates to go'; t.textContent = 'You skipped ' + left.map(function (p) { return p.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap a plate to load it, or come up now and lift what you have.'; }
+    }
+  });
+
+  /* ---------- page to page: the coloured "next" field grows into the next page's opening ---------- */
+  $$('.next a.next-link').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var hero = $('.chapter'); if (hero) hero.style.viewTransitionName = 'none';
+      a.closest('.next').style.viewTransitionName = 'chapter';
+    });
+  });
+  window.addEventListener('pageshow', function () { var h = $('.chapter'), n = $('.next'); if (h) h.style.viewTransitionName = ''; if (n) n.style.viewTransitionName = ''; });
+  window.addEventListener('pagehide', function () { store.set('lg-turn', String((turn0 - window.scrollY * 0.0022) % (Math.PI * 2))); });
+
+  /* ---------- open now (Hyderabad time) ---------- */
+  var SESSIONS = [[390, 690], [990, 1320]]; // 6:30–11:30 am, 4:30–10:00 pm. Change the hours here and in visit.html
+  function clock(min) { var h = Math.floor(min / 60), m = min % 60; return (h % 12 || 12) + (m ? ':' + ('0' + m).slice(-2) : '') + (h >= 12 ? ' pm' : ' am'); }
+  function hydTime() { var d = new Date(); return (d.getUTCHours() * 60 + d.getUTCMinutes() + 330) % 1440; }
+  function status() {
+    var now = hydTime(), cur = SESSIONS.filter(function (s) { return now >= s[0] && now < s[1]; })[0], nx = SESSIONS.filter(function (s) { return s[0] > now; })[0];
+    var text = cur ? 'Open now, until ' + clock(cur[1]) : 'Closed now, opens ' + (nx ? 'at ' + clock(nx[0]) : 'tomorrow at ' + clock(SESSIONS[0][0]));
+    $$('[data-status]').forEach(function (el) { el.textContent = text; el.classList.toggle('open', !!cur); });
+  }
+  status(); setInterval(status, 60000);
+
+  /* ---------- header: takes the colour of the chapter under it, steps aside on the way down ---------- */
+  var nav = $('.nav'), menu = $('#menu'), menuBtn = $('.menu-btn'), fields = $$('main > section, footer'), lastY = window.scrollY;
+  function headerColour() {
+    if (menu && !menu.hidden) { nav.dataset.on = 'navy'; return; }
+    var probe = 40, f = fields[0];
+    for (var i = 0; i < fields.length; i++) { var r = fields[i].getBoundingClientRect(); if (r.top <= probe) f = fields[i]; }
+    if (f && nav.dataset.on !== f.dataset.field) nav.dataset.on = f.dataset.field;
+  }
+  function setMenu(open) {
+    menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? 'Close' : 'Menu';
+    root.classList.toggle('menu-open', open); nav.classList.remove('away'); headerColour();
+  }
+  if (menu) {
+    menuBtn.addEventListener('click', function () { setMenu(menu.hidden); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+  }
+  LG.onScroll(function (y) {
+    headerColour();
+    if (menu && !menu.hidden) return;
+    if (Math.abs(y - lastY) > 6) { nav.classList.toggle('away', y > lastY && y > 160); lastY = y; }
+    nav.classList.toggle('top', y < 12);
+  });
+
+  /* ---------- plates drawn as pictures: they roll with the scroll ---------- */
+  var rolls = $$('[data-roll]').map(function (el) { return { el: el, k: parseFloat(el.dataset.roll) || 1, on: true }; });
+  if (rolls.length) {
+    if ('IntersectionObserver' in window) { var rio = new IntersectionObserver(function (es) { es.forEach(function (e) { rolls.forEach(function (r) { if (r.el === e.target) r.on = e.isIntersecting; }); }); }, { rootMargin: '20% 0px' }); rolls.forEach(function (r) { rio.observe(r.el); }); }
+    LG.onScroll(function (y, vh) {
+      rolls.forEach(function (r) { if (!r.on) return; var b = r.el.parentElement.getBoundingClientRect(); r.el.style.transform = 'rotate(' + ((b.top + b.height / 2 - vh / 2) * -0.13 * r.k + turn0 * 20).toFixed(2) + 'deg)'; });
+    });
+  }
+
+  /* ---------- wellness: pick a condition ---------- */
+  var picker = $('.picker');
+  if (picker) (function () {
+    var tabs = $$('[role="tab"]', picker), panels = $$('[role="tabpanel"]', picker);
+    function pick(i, focus, quiet) {
+      tabs.forEach(function (t, k) { var on = k === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; panels[k].hidden = !on; });
+      if (focus) tabs[i].focus();
+      LG.muscles = panels[i].dataset.muscles.split(' ');
+      if (window.LG3D && window.LG3D.current && window.LG3D.current.focus) window.LG3D.current.focus(LG.muscles);
+      if (!quiet) try { history.replaceState(null, '', '#' + tabs[i].dataset.id); } catch (e) {}
+    }
+    tabs.forEach(function (t, i) { t.addEventListener('click', function () { pick(i); }); });
+    $('[role="tablist"]', picker).addEventListener('keydown', function (e) {
+      var i = tabs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (i < 0 || !d) return;
+      e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true);
+    });
+    function fromHash() { var i = tabs.map(function (t) { return t.dataset.id; }).indexOf(location.hash.slice(1)); pick(i < 0 ? 0 : i, false, true); }
+    fromHash(); window.addEventListener('hashchange', fromHash);
+  })();
+
+  /* ---------- pinned scenes: progress 0..1 while the section is held ---------- */
+  function held(section, steps, fn) {
+    LG.onScroll(function (y, vh) {
+      var r = section.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1), i = Math.min(steps - 1, Math.floor(p * steps * 0.9999));
+      if (r.bottom < -vh || r.top > vh * 2) return;
+      fn(p, i);
+    });
+  }
+  var goals = $('.goals');
+  if (goals) {
+    var goalEls = $$('.goal', goals);
+    held(goals, goalEls.length, function (p) {
+      var t = 0.13 + p * 0.74, i = Math.min(goalEls.length - 1, Math.floor(t * goalEls.length)); // starts and ends with the statue facing you
+      if (goals.dataset.at !== String(i)) { goals.dataset.at = i; goalEls.forEach(function (g, k) { g.classList.toggle('on', k === i); }); }
+      if (window.LG3D && window.LG3D.current && window.LG3D.current.progress) window.LG3D.current.progress(t, i);
+    });
+  }
+  var dial = $('.dial');
+  if (dial) {
+    var stages = $$('.dial-step', dial), names = $$('.dial-name', dial), ring = $('.dial-ring', dial), N = stages.length;
+    var place = function (p) {
+      // rests on each step, then turns to the next one
+      var t = p * (N - 1), whole = Math.floor(t), f = clamp((t - whole - 0.3) / 0.4, 0, 1), e = f * f * (3 - 2 * f), at = Math.min(N - 1, whole + e), near = Math.round(at);
+      ring.style.setProperty('--turn', (-72 * at).toFixed(2) + 'deg');
+      if (dial.dataset.at !== String(near)) { dial.dataset.at = near; stages.forEach(function (s, k) { s.classList.toggle('on', k === near); }); names.forEach(function (s, k) { s.classList.toggle('on', k === near); s.setAttribute('aria-current', k === near ? 'step' : 'false'); }); }
+    };
+    held(dial, N, place);
+    names.forEach(function (n, k) { n.addEventListener('click', function () { var r = dial.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top + (r.height - innerHeight) * k / (N - 1), behavior: reduced ? 'auto' : 'smooth' }); }); });
+  }
+
+  /* ---------- the thali ---------- */
+  var thali = $('.thali');
+  if (thali) {
+    var spots = $$('.spot', thali), notes = $$('.note', thali);
+    var serve = function (i) { spots.forEach(function (s, k) { s.setAttribute('aria-pressed', String(k === i)); }); notes.forEach(function (n, k) { n.classList.toggle('on', k === i); }); };
+    spots.forEach(function (s, i) { s.addEventListener('click', function () { serve(i); }); if (fine) s.addEventListener('pointerenter', function () { serve(i); }); });
+    $$('.thali-list button', thali).forEach(function (b, i) { b.addEventListener('click', function () { serve(i); }); });
+  }
+
+  /* ---------- before / after ---------- */
+  $$('.compare').forEach(function (c) {
+    var range = $('input', c), set = function () { c.style.setProperty('--x', range.value + '%'); }; range.addEventListener('input', set); set();
+  });
+  var members = $('.members');
+  if (members) {
+    var big = $('.compare', members), cap = $('.member-cap', members), thumbs = $$('.thumb', members);
+    thumbs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        thumbs.forEach(function (o) { o.setAttribute('aria-pressed', String(o === t)); });
+        $('.c-before', big).src = 'img/' + t.dataset.id + '-before.jpg'; $('.c-after', big).src = 'img/' + t.dataset.id + '-after.jpg';
+        cap.textContent = t.dataset.cap; var r = $('input', big); r.value = 50; big.style.setProperty('--x', '50%');
+        big.classList.remove('swap'); void big.offsetWidth; big.classList.add('swap');
+      });
+    });
+  }
+
+  /* ---------- members' words ---------- */
+  var voices = $('.voices');
+  if (voices) (function () {
+    var qs = $$('.voice', voices), i = 0;
+    function show(n) { i = (n + qs.length) % qs.length; qs.forEach(function (q, k) { q.hidden = k !== i; }); $('[data-count]', voices).textContent = (i + 1) + ' of ' + qs.length; }
+    $('[data-prev]', voices).addEventListener('click', function () { show(i - 1); }); $('[data-next]', voices).addEventListener('click', function () { show(i + 1); }); show(0);
+  })();
+
+  /* ---------- the visit form writes a WhatsApp message; nothing is stored or sent by this site ---------- */
+  var form = $('#book');
+  if (form) form.addEventListener('submit', function (e) {
+    e.preventDefault(); var d = new FormData(form), name = (d.get('name') || '').toString().trim(), msg = $('.form-msg', form);
+    if (!name) { msg.textContent = 'Add your name first, so the coach knows who is coming.'; form.elements.name.focus(); return; }
+    var text = 'Hello Lord\'s Gym, I am ' + name + '. I want to ' + d.get('goal') + '. I would like to visit in the ' + d.get('time') + '.';
+    msg.textContent = 'WhatsApp is opening with your message. Press send there.';
+    var w = window.open(LG.wa(text), '_blank', 'noopener'); if (w === null) { /* noopener returns null even when it opens */ }
+  });
+
+  /* ---------- entrances: the parts of a section rise in, once ---------- */
+  $$('main > section').forEach(function (s) { $$('[data-in]', s).forEach(function (el, i) { el.style.setProperty('--d', Math.min(i, 6) * 80 + 'ms'); }); });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    $$('[data-in], [data-bar]').forEach(function (el) { io.observe(el); });
+  } else $$('[data-in], [data-bar]').forEach(function (el) { el.classList.add('in'); });
+
+  /* ---------- one scroll loop for the whole page ---------- */
+  var queued = false;
+  function run() { queued = false; for (var i = 0; i < scrollFns.length; i++) scrollFns[i](window.scrollY, window.innerHeight); }
+  function queue() { if (!queued) { queued = true; requestAnimationFrame(run); } }
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', function () { resizeFns.forEach(function (f) { f(); }); queue(); });
+  window.addEventListener('load', queue); run();
+
+  /* ---------- 3D: after the page itself, and only where there is a stage ---------- */
+  var stage = $('[data-stage]');
+  function script(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  function webgl() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+  function start3D() {
+    if (!webgl()) { stage.classList.add('no3d'); return; }
+    script('vendor/three.min.js').then(function () { return script('js/stage3d.js'); }).then(function () {
+      if (window.LG3D) { window.LG3D.current = window.LG3D[stage.dataset.stage](stage, { focus: LG.muscles }); run(); }
+    }).catch(function () { stage.classList.add('no3d'); });
+  }
+  if (stage) {
+    var begin = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 250); })(start3D, { timeout: 1200 }); };
+    var arm = function () { if (!('IntersectionObserver' in window)) { begin(); return; } var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { o.disconnect(); begin(); } }, { rootMargin: '120% 0px' }); o.observe(stage); };
+    if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm);
+  }
+})();
