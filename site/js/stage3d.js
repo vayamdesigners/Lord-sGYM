@@ -1,9 +1,9 @@
 /* Lord's Gym: the 3D layer. Loaded by site.js once a page is idle, and only on pages that have a [data-stage].
    Needs vendor/three.min.js (global THREE) and site.js (window.LG).
 
-   Three stages, one per page:
-     plates   home      the gold weight plate and the steel thali; both turn as you scroll, drag to spin
-     figure   wellness  the body; lights the muscles named in LG3D.current.focus(['quads', 'back'])
+   Two stages, one per page:
+     figure   wellness  an anatomical figure, every muscle a separate part; LG3D.current.focus(['quads', 'glutes'])
+                        lights exactly those muscles, names them, and turns the figure to show them
      statues  training  one statue per goal; the page scroll turns him and changes the pose
 
    Every stage draws only when something moves and only while it is on screen. Until the first frame is ready
@@ -15,8 +15,6 @@
   var TAU = Math.PI * 2, clamp = LG.clamp, reduced = LG.reduced;
   var small = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   var EXT = document.documentElement.dataset.ext || 'glb', BASE = 'models/';
-  var GROUPS = ['quads', 'glutes', 'calves', 'core', 'chest', 'back', 'shoulders', 'arms'];
-  var BEHIND = { glutes: 1, back: 1, calves: 0.6 };
 
   /* A dark photo studio with bright softboxes. Metal looks like gold because of what it reflects,
      so this room matters more than the colour value of the metal. */
@@ -85,52 +83,6 @@
     function up() { id = null; on = false; } c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
 
-  /* ---------------------------------------------------------------- plates */
-  function plates(el, opts) {
-    var st = Stage(el, { fov: 26, exposure: 0.98, poster: opts.poster });
-    key(st.scene, 0xfff1de, 1.5, -3, 4, 5); key(st.scene, 0xcfe0ff, 0.5, 4, -1, 4);
-    var gold = new T.Group(), thali = new T.Group(), G = new T.Group(), S = new T.Group();   // outer: place and tilt, inner: turn
-    gold.add(G); thali.add(S); st.scene.add(gold, thali);
-    var roll = 0, scrollT = 0, scrollS = 0, spin = 0, vel = 0, px = 0, py = 0, sx = 0, sy = 0, time = 0;
-    st.frame = function (aspect) {
-      var tall = aspect < 1.12;
-      // two plates overlapping like coins: side by side when the stage is wide, stacked on a diagonal when it is not
-      gold.position.set(tall ? -0.40 : -0.74, tall ? -0.60 : -0.22, 0.45); thali.position.set(tall ? 0.40 : 0.86, tall ? 0.70 : 0.24, -0.55);
-      var halfW = tall ? 1.50 : 1.98, halfH = tall ? 1.80 : 1.36, v = st.cam.fov * Math.PI / 360, h = Math.atan(Math.tan(v) * aspect);
-      st.cam.position.set(0, 0, Math.max(halfH / Math.tan(v), halfW / Math.tan(h)) + 0.5); st.cam.lookAt(0, 0, 0);
-    };
-    st.tick = function (dt) {
-      var k = Math.min(1, dt * 7);
-      scrollS += (scrollT - scrollS) * k; sx += (px - sx) * k; sy += (py - sy) * k;
-      if (Math.abs(vel) > 0.0004) { spin += vel; vel *= 0.95; } else { vel = 0; spin -= Math.sin(spin) * Math.min(1, dt * 1.6) * (Math.abs(spin % TAU) > 0.002 ? 1 : 0); }
-      if (!reduced) time += dt;
-      var sway = reduced ? 0 : Math.sin(time * 0.55);
-      roll = LG.turn() ;
-      gold.rotation.set(0.10 + sy * 0.10 - scrollS * 0.25, -0.40 + sx * 0.22 + sway * 0.10 + scrollS * 0.55 + spin, 0);
-      G.rotation.z = roll - scrollS * TAU * 0.62;
-      thali.rotation.set(-0.30 + sy * 0.10 + scrollS * 0.18, 0.36 + sx * 0.22 - sway * 0.08 - scrollS * 0.5, 0);
-      S.rotation.z = 0.16 - roll * 0.6 + scrollS * TAU * 0.40;
-      return !reduced || vel !== 0 || Math.abs(Math.sin(spin / 2)) > 0.002 || Math.abs(scrollT - scrollS) > 0.0005 || Math.abs(px - sx) + Math.abs(py - sy) > 0.002;
-    };
-    draggable(st, function (d) { spin += d; vel = d; });
-    if (LG.fine) window.addEventListener('pointermove', function (e) { px = e.clientX / innerWidth - 0.5; py = e.clientY / innerHeight - 0.5; st.wake(); }, { passive: true });
-    LG.onScroll(function (y, vh) { scrollT = clamp(y / vh, 0, 1.2); st.wake(); });
-    Promise.all([load('plate'), load('thali')]).then(function (r) {
-      each(r[0], function (o) {
-        var n = o.material.name;
-        o.material = n === 'web'
-          ? new T.MeshPhysicalMaterial({ color: 0x15161c, metalness: 0, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.9 })
-          : new T.MeshPhysicalMaterial({ color: n === 'letters' ? 0xf6d6a2 : 0xe6ba7c, metalness: 1, roughness: n === 'letters' ? 0.2 : 0.27, anisotropy: n === 'letters' ? 0 : 0.0, envMapIntensity: 1.25 });
-      });
-      each(r[1], function (o) {
-        if (o.material.name === 'food') { o.material.alphaTest = 0.5; o.material.transparent = false; o.material.depthWrite = true; o.material.roughness = 0.55; o.material.envMapIntensity = 0.55; o.material.side = T.DoubleSide; }
-        else o.material = new T.MeshPhysicalMaterial({ color: 0xc9cacd, metalness: 1, roughness: 0.22, envMapIntensity: 1.0, side: T.DoubleSide });
-      });
-      G.add(r[0]); S.add(r[1]); st.show(); if (opts.onReady) opts.onReady(st);
-    }).catch(function () { el.classList.add('no3d'); });
-    return st;
-  }
-
   /* ------------------------------------------------- the body, as a statue */
   function statueMaterial(src, tone, metal, rough) {
     var m = new T.MeshPhysicalMaterial({ color: tone, metalness: metal, roughness: rough, map: src.map, normalMap: src.normalMap, envMapIntensity: 1.15 });
@@ -142,41 +94,107 @@
       st.cam.position.set(0, mid + 0.05, Math.max((hi - lo) / 2 / Math.tan(v), 0.47 / Math.tan(h)) + 0.12); st.cam.lookAt(0, mid, 0);
     };
   }
+  /* The muscle groups stored in models/muscles.glb (attribute _M: group number, ambient shade).
+     Order matters: it is the number in the file. at: a point on the muscle, out: which way it faces, name: the label. */
+  var MUSCLES = [null,
+    { id: 'quads', name: 'Front thighs', at: [0.104, 0.60, 0.10], out: [0.45, 0.89] },
+    { id: 'glutes', name: 'Glutes', at: [0.10, 0.84, -0.11], out: [0.45, -0.89] },
+    { id: 'hips', name: 'Side hips', at: [0.16, 0.90, 0.02], out: [0.97, 0.2] },
+    { id: 'hams', name: 'Hamstrings', at: [0.09, 0.56, -0.08], out: [0.2, -0.98] },
+    { id: 'calves', name: 'Calves', at: [0.10, 0.32, -0.08], out: [0.3, -0.95] },
+    { id: 'shins', name: 'Shins', at: [0.115, 0.26, 0.03], out: [0.75, 0.66] },
+    { id: 'inner', name: 'Inner thighs', at: [0.05, 0.68, 0.07], out: [-0.3, 0.95] },
+    { id: 'abs', name: 'Abs', at: [0.05, 1.03, 0.14], out: [0.2, 0.98] },
+    { id: 'sides', name: 'Sides of the waist', at: [0.135, 0.99, 0.05], out: [0.85, 0.5] },
+    { id: 'chest', name: 'Chest', at: [0.10, 1.27, 0.125], out: [0.3, 0.95] },
+    { id: 'lats', name: 'Back (lats)', at: [0.13, 1.15, -0.06], out: [0.5, -0.86] },
+    { id: 'upperback', name: 'Upper back', at: [0.07, 1.31, -0.10], out: [0.2, -0.98] },
+    { id: 'traps', name: 'Top of the shoulders', at: [0.07, 1.40, -0.03], out: [0.5, -0.86] },
+    { id: 'lowerback', name: 'Lower back', at: [0.04, 1.02, -0.05], out: [0.15, -0.99] },
+    { id: 'shoulders', name: 'Shoulders', at: [0.205, 1.32, 0.02], out: [0.9, 0.3] },
+    { id: 'biceps', name: 'Biceps', at: [0.205, 1.16, 0.06], out: [0.3, 0.95] },
+    { id: 'triceps', name: 'Triceps', at: [0.215, 1.15, -0.05], out: [0.4, -0.92] },
+    { id: 'forearms', name: 'Forearms', at: [0.262, 0.91, 0.06], out: [0.75, 0.66] },
+    { id: 'ribs', name: 'Serratus', at: [0.14, 1.20, 0.05], out: [0.75, 0.66] }];
+
   function figure(el, opts) {
-    var st = Stage(el, { fov: 22, exposure: 1.05, poster: opts.poster }), pivot = new T.Group(), hot = { value: new T.Color(0xe0a857) };
-    st.scene.add(pivot); frameBody(st);
-    key(st.scene, 0xffffff, 1.6, -2, 3, 4); key(st.scene, 0xffc9e6, 1.4, 3, 2, -3);
-    var w0 = { value: new T.Vector4() }, w1 = { value: new T.Vector4() }, now = GROUPS.map(function () { return 0; }), goal = now.slice();
-    var yaw = -0.35, yawT = -0.35, off = 0, vel = 0, scroll = 0, time = 0, pulse = { value: 0 };
+    var st = Stage(el, { fov: 22, exposure: 1.06, poster: opts.poster }), pivot = new T.Group(), N = MUSCLES.length;
+    st.scene.add(pivot);
+    st.frame = function (aspect) {
+      var lo = -0.03, hi = 1.68, v = st.cam.fov * Math.PI / 360, h = Math.atan(Math.tan(v) * aspect), mid = (lo + hi) / 2;
+      st.cam.position.set(0, mid + 0.05, Math.max((hi - lo) / 2 / Math.tan(v), 0.40 / Math.tan(h)) + 0.12); st.cam.lookAt(0, mid, 0);
+    };
+    key(st.scene, 0xffffff, 1.9, -2.2, 2.6, 3.6); key(st.scene, 0xffd9ee, 1.8, 3, 1.6, -2.6); key(st.scene, 0xffffff, 0.7, 2.6, 0.6, 3);
+    var level = { value: new Float32Array(N) }, goal = new Float32Array(N), hot = { value: new T.Color(0xe9ad4e) }, pulse = { value: 1 };
+    var yaw = -0.4, yawT = -0.4, off = 0, vel = 0, scroll = 0, time = 0, tags = [], P = new T.Vector3();
+
+    // name tags that sit beside the lit muscles and hide while their side is turned away
+    var layer = document.createElement('div'); layer.className = 'tags3d'; layer.setAttribute('aria-hidden', 'true'); el.appendChild(layer);
+    function place() {
+      if (!tags.length) return;
+      var a = pivot.rotation.y, c = Math.cos(a), s = Math.sin(a), W = el.clientWidth, H = el.clientHeight, left = [], right = [];
+      tags.forEach(function (t) {
+        // the muscle exists on both sides of the body: label the side that faces the camera more
+        var best = -2, bx = 0, bz = 0, bs = 1;
+        [1, -1].forEach(function (k) { var ox = t.m.out[0] * k, oz = t.m.out[1], f = -ox * s + oz * c, x = t.m.at[0] * k, z = t.m.at[2]; f += 0.12 * (k === t.side ? 1 : 0); if (f > best) { best = f; bx = x * c + z * s; bz = -x * s + z * c; bs = k; } });
+        P.set(bx, t.m.at[1], bz).project(st.cam); t.side = bs; t.x = (P.x + 1) / 2 * W; t.y = (1 - P.y) / 2 * H; t.on = best > 0.18; (t.x >= W / 2 ? right : left).push(t);
+      });
+      // balance the two columns, then keep the labels of one column from touching
+      [left, right].forEach(function (list, i) {
+        list = list.filter(function (t) { return t.on; }).sort(function (p, q) { return p.y - q.y; }); var y = 8, gap = t0h + 8;
+        list.forEach(function (t) { t.ly = Math.max(y, t.y - t0h / 2); y = t.ly + gap; });
+        for (var k = list.length - 1, lim = H - 8; k >= 0; k--) { if (list[k].ly + t0h > lim) list[k].ly = lim - t0h; lim = list[k].ly - 8; }
+        list.forEach(function (t) { t.right = i === 1; });
+      });
+      tags.forEach(function (t) {
+        t.el.classList.toggle('on', t.on); if (!t.on) return;
+        var lx = t.right ? Math.min(W - t.w, W / 2 + reach(H)) : Math.max(0, W / 2 - reach(H) - t.w), ex = t.right ? lx : lx + t.w, ey = t.ly + t0h / 2, dx = t.x - ex, dy = t.y - ey;
+        t.pill.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + t.ly.toFixed(1) + 'px)';
+        t.line.style.transform = 'translate(' + ex.toFixed(1) + 'px,' + ey.toFixed(1) + 'px) rotate(' + Math.atan2(dy, dx).toFixed(4) + 'rad) scaleX(' + (Math.hypot(dx, dy) / 100).toFixed(4) + ')';
+        t.dot.style.transform = 'translate(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px)';
+      });
+    }
+    var t0h = 34; function reach(H) { return H * 0.255; }
+
     st.tick = function (dt) {
       var k = Math.min(1, dt * 5), busy = false;
-      for (var i = 0; i < 8; i++) { var d = goal[i] - now[i]; if (Math.abs(d) > 0.002) busy = true; now[i] += d * k; }
-      w0.value.fromArray(now, 0); w1.value.fromArray(now, 4);
+      for (var i = 1; i < N; i++) { var d = goal[i] - level.value[i]; if (Math.abs(d) > 0.002) busy = true; level.value[i] += d * k; }
       if (Math.abs(vel) > 0.0004) { off += vel; vel *= 0.94; busy = true; }
       yaw += (yawT - yaw) * Math.min(1, dt * 3.2); if (Math.abs(yawT - yaw) > 0.002) busy = true;
       if (!reduced) { time += dt; busy = true; }
-      pulse.value = reduced ? 1 : 0.86 + 0.14 * Math.sin(time * 2.4);
+      pulse.value = reduced ? 1 : 0.9 + 0.1 * Math.sin(time * 2.2);
       pivot.rotation.y = yaw + off + scroll * 0.9 + (reduced ? 0 : Math.sin(time * 0.5) * 0.10);
+      pivot.updateMatrixWorld(); place();
       return busy;
     };
     draggable(st, function (d) { off += d; vel = d; });
     LG.onScroll(function (y, vh) { scroll = clamp(y / vh, 0, 1.4); st.wake(); });
     st.focus = function (names) {
-      goal = GROUPS.map(function (g) { return names.indexOf(g) > -1 ? 1 : 0; });
-      var b = 0, f = 0; names.forEach(function (n) { if (BEHIND[n]) b += BEHIND[n]; else f += 1; });
-      var target = b > f ? Math.PI - 0.55 : b === f ? Math.PI * 0.62 : -0.35;       // turn him so the lit muscles face you
-      off = 0; vel = 0; var base = yaw; yawT = target + Math.round((base - target) / TAU) * TAU; st.wake();
+      var ox = 0, oz = 0; layer.textContent = ''; tags = [];
+      for (var i = 1; i < N; i++) {
+        var on = names.indexOf(MUSCLES[i].id) > -1; goal[i] = on ? 1 : 0; if (!on) continue;
+        oz += MUSCLES[i].out[1]; ox += Math.abs(MUSCLES[i].out[0]) * 0.35;
+        var t = { m: MUSCLES[i], side: 1, el: document.createElement('div') }; t.el.innerHTML = '<i class="l3"></i><i class="d3"></i><b></b>'; t.pill = t.el.lastChild; t.line = t.el.children[0]; t.dot = t.el.children[1]; t.pill.textContent = MUSCLES[i].name; layer.appendChild(t.el); tags.push(t);
+      }
+      tags.forEach(function (t) { t.w = t.pill.offsetWidth; t0h = t.pill.offsetHeight || t0h; });
+      // turn to the side where most of the lit muscles are; a three-quarter view shows a mixed set
+      // turned a little further when the front and the back both matter
+      var target = oz < -1.2 ? Math.PI - 0.62 : oz < 0.6 ? -2.05 : oz < 1.2 && names.indexOf('glutes') > -1 ? -1.5 : -0.42;
+      off = 0; vel = 0; yawT = target + Math.round((yaw - target) / TAU) * TAU; st.wake();
     };
-    load('figure').then(function (root) {
+    load('muscles').then(function (root) {
       each(root, function (o) {
-        var m = o.material = statueMaterial(o.material, 0x3a3740, 0.82, 0.40);
+        var m = o.material = new T.MeshPhysicalMaterial({ color: 0x3b3843, metalness: 0.35, roughness: 0.42, envMapIntensity: 1.0 });
         m.onBeforeCompile = function (s) {
-          s.uniforms.uW0 = w0; s.uniforms.uW1 = w1; s.uniforms.uHot = hot; s.uniforms.uPulse = pulse;
-          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _m0; attribute vec4 _m1; varying vec4 vM0; varying vec4 vM1;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM0 = _m0; vM1 = _m1;');
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM0; varying vec4 vM1; uniform vec4 uW0; uniform vec4 uW1; uniform vec3 uHot; uniform float uPulse;')
-            .replace('#include <map_fragment>', '#include <map_fragment>\nfloat lit = clamp(dot(vM0, uW0) + dot(vM1, uW1), 0.0, 1.0); float cav = 0.30 + 1.0 * texture2D(map, vMapUv).g;\ndiffuseColor.rgb = mix(diffuseColor.rgb, uHot * cav, lit);')
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * lit * cav * 0.20 * uPulse;');
+          s.uniforms.uL = level; s.uniforms.uHot = hot; s.uniforms.uPulse = pulse;
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _m; uniform float uL[' + N + ']; varying float vLit; varying float vAo;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit = uL[int(_m.x + 0.5)]; vAo = _m.y / 255.0;');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; varying float vAo; uniform vec3 uHot; uniform float uPulse;')
+            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb * (0.25 + 0.95 * vAo), uHot * (0.35 + 0.75 * vAo), vLit);')
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, vLit);')
+            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.92, vLit);')
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * vLit * vAo * 0.16 * uPulse;')
+            .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(0.15, 1.0, vAo); reflectedLight.directSpecular *= mix(0.3, 1.0, vAo);');
         };
       });
       pivot.add(root); if (opts.focus) st.focus(opts.focus); st.show(); if (opts.onReady) opts.onReady(st);
@@ -213,5 +231,5 @@
     fetch(0); return st;
   }
 
-  window.LG3D = { plates: plates, figure: figure, statues: statues, current: null };
+  window.LG3D = { figure: figure, statues: statues, current: null };
 })();

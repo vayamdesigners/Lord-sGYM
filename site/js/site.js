@@ -19,9 +19,9 @@
   };
   var turn0 = parseFloat(store.get('lg-turn')) || 0;
 
-  /* ---------- the path: five plates, one per page ---------- */
+  /* ---------- the path: six plates, one per page ---------- */
   var PATH = [
-    { id: 'wellness', name: 'Wellness' }, { id: 'training', name: 'Training' }, { id: 'plan', name: 'The plan' }, { id: 'results', name: 'Results' }, { id: 'visit', name: 'Visit' }
+    { id: 'wellness', name: 'Wellness' }, { id: 'training', name: 'Training' }, { id: 'plan', name: 'The plan' }, { id: 'learn', name: 'Learn', file: 'knowledge-hub' }, { id: 'results', name: 'Results' }, { id: 'visit', name: 'Visit' }
   ];
   var here = document.body.dataset.page, seen = (store.get('lg-seen') || '').split(',').filter(Boolean);
   if (PATH.some(function (p) { return p.id === here; }) && seen.indexOf(here) < 0) { seen.push(here); store.set('lg-seen', seen.join(',')); }
@@ -32,7 +32,7 @@
       var on = seen.indexOf(p.id) > -1, isNext = p.id === next;
       if (!on && !isNext) { if (next !== 'done') return; }
       html += (on || isNext) ? '<span class="bp bp-' + p.id + (isNext && !on ? ' bp-next' : '') + '"><b>' + p.name + '</b></span>'
-        : '<a class="bp bp-missing" href="' + p.id + '.html"><b>' + p.name + '</b></a>';
+        : '<a class="bp bp-missing" href="' + (p.file || p.id) + '.html"><b>' + p.name + '</b></a>';
     });
     $('.bar-plates', bar).innerHTML = html;
     if (next === 'done') {
@@ -94,14 +94,58 @@
     });
   }
 
+  /* ---------- the disc: half weight plate, half thali. The bar turns with the scroll, or drag it ---------- */
+  $$('[data-disc]').forEach(function (el) {
+    var REST = 16, a = REST, shown = null, extra = 0, vel = 0, raf = 0, last = 0, on = true, t = 0, intro = reduced ? 1 : 0, tx = 0, ty = 0, sx = 0, sy = 0, drag = null, top0 = null;
+    function draw() { var v = a.toFixed(2); if (v !== shown) { shown = v; el.style.setProperty('--a', v + 'deg'); } el.style.setProperty('--rx', (-sy * 9).toFixed(2) + 'deg'); el.style.setProperty('--ry', (sx * 11).toFixed(2) + 'deg'); }
+    function scrolled() { var r = el.getBoundingClientRect(); if (top0 === null) top0 = Math.max(0, r.top + window.scrollY - innerHeight * 0.5); return (window.scrollY - (el.closest('.home') ? 0 : top0)) / innerHeight; }
+    function step(now) {
+      raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      if (intro < 1) intro = Math.min(1, intro + dt / 1.7);
+      if (!drag && Math.abs(vel) > 0.02) { extra += vel; vel *= 0.94; } else if (!drag) vel = 0;
+      sx += (tx - sx) * Math.min(1, dt * 6); sy += (ty - sy) * Math.min(1, dt * 6);
+      var e = 1 - Math.pow(1 - intro, 4);
+      a = REST - (1 - e) * 340 + scrolled() * 165 + extra + (reduced ? 0 : Math.sin(t * 0.6) * 3.2 * e);
+      draw(); if (on && (!reduced || vel || Math.abs(tx - sx) + Math.abs(ty - sy) > 0.004)) wake();
+    }
+    function wake() { if (!raf && !document.hidden) { last = last && performance.now() - last < 100 ? last : performance.now(); raf = requestAnimationFrame(step); } }
+    function angle(ev) { var r = el.getBoundingClientRect(); return Math.atan2(ev.clientY - r.top - r.height / 2, ev.clientX - r.left - r.width / 2) * 180 / Math.PI; }
+    el.addEventListener('pointerdown', function (ev) { drag = { id: ev.pointerId, at: angle(ev), x: ev.clientX, y: ev.clientY, go: ev.pointerType === 'mouse' }; if (drag.go) el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      if (!drag.go) { var dx = Math.abs(ev.clientX - drag.x), dy = Math.abs(ev.clientY - drag.y); if (dy > 8 && dy > dx) { drag = null; return; } if (dx < 8) return; drag.go = true; el.setPointerCapture(ev.pointerId); }
+      var n = angle(ev), d = ((n - drag.at + 540) % 360) - 180; drag.at = n; extra += d; vel = d; wake();
+    });
+    function up() { drag = null; wake(); } el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    if (fine) window.addEventListener('pointermove', function (ev) { tx = ev.clientX / innerWidth - 0.5; ty = ev.clientY / innerHeight - 0.5; if (on) wake(); }, { passive: true });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; if (on) wake(); }, { rootMargin: '10% 0px' }).observe(el);
+    LG.onScroll(function () { if (on) wake(); }); document.addEventListener('visibilitychange', wake); LG.onResize(function () { top0 = null; });
+    wake();
+  });
+
+  /* ---------- knowledge hub: search and topics ---------- */
+  var hub = $('.kh');
+  if (hub) (function () {
+    var items = $$('.kh-list li', hub), box = $('#find'), chips = $$('.chip', hub), out = $('[data-found]', hub), group = '';
+    function show() {
+      var words = box.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      items.forEach(function (li) { var ok = (!group || li.dataset.g === group) && words.every(function (w) { return li.dataset.k.indexOf(w) > -1; }); li.classList.toggle('none', !ok); if (ok) n++; });
+      out.textContent = n ? n + (n === 1 ? ' article' : ' articles') : 'Nothing on that yet. Ask us on WhatsApp and it may become the next one.';
+    }
+    box.addEventListener('input', show);
+    chips.forEach(function (c) { c.addEventListener('click', function () { group = c.dataset.g; chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); }); show(); }); });
+  })();
+
   /* ---------- wellness: pick a condition ---------- */
   var picker = $('.picker');
   if (picker) (function () {
-    var tabs = $$('[role="tab"]', picker), panels = $$('[role="tabpanel"]', picker);
+    var tabs = $$('[role="tab"]', picker), panels = $$('[role="tabpanel"]', picker), still = $('[data-stage="figure"] img');
     function pick(i, focus, quiet) {
       tabs.forEach(function (t, k) { var on = k === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; panels[k].hidden = !on; });
       if (focus) tabs[i].focus();
       LG.muscles = panels[i].dataset.muscles.split(' ');
+      /* the still stands in until the 3D is ready, and for good where 3D is not available */
+      if (still && still.getAttribute('src') !== 'img/fig-' + tabs[i].dataset.id + '.webp') { still.src = 'img/fig-' + tabs[i].dataset.id + '.webp'; still.alt = 'The same figure with the muscles for ' + tabs[i].textContent.trim().toLowerCase() + ' picked out in gold'; }
       if (window.LG3D && window.LG3D.current && window.LG3D.current.focus) window.LG3D.current.focus(LG.muscles);
       if (!quiet) try { history.replaceState(null, '', '#' + tabs[i].dataset.id); } catch (e) {}
     }
