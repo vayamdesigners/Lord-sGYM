@@ -14,7 +14,7 @@
   if (!T || !LG) return;
   var TAU = Math.PI * 2, clamp = LG.clamp, reduced = LG.reduced;
   var small = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-  var EXT = document.documentElement.dataset.ext || 'glb', BASE = 'models/';
+  var EXT = document.documentElement.dataset.ext || 'glb', BASE = (window.LG.root || '') + 'models/';
 
   /* A dark photo studio with bright softboxes. Metal looks like gold because of what it reflects,
      so this room matters more than the colour value of the metal. */
@@ -174,7 +174,7 @@
       for (var i = 1; i < N; i++) {
         var on = names.indexOf(MUSCLES[i].id) > -1; goal[i] = on ? 1 : 0; if (!on) continue;
         oz += MUSCLES[i].out[1]; ox += Math.abs(MUSCLES[i].out[0]) * 0.35;
-        var t = { m: MUSCLES[i], side: 1, el: document.createElement('div') }; t.el.innerHTML = '<i class="l3"></i><i class="d3"></i><b></b>'; t.pill = t.el.lastChild; t.line = t.el.children[0]; t.dot = t.el.children[1]; t.pill.textContent = MUSCLES[i].name; layer.appendChild(t.el); tags.push(t);
+        var t = { m: MUSCLES[i], side: 1, el: document.createElement('div') }; t.el.innerHTML = '<i class="l3"></i><i class="d3"></i><b></b>'; t.pill = t.el.lastChild; t.line = t.el.children[0]; t.dot = t.el.children[1]; t.pill.textContent = window.LG.T ? window.LG.T(MUSCLES[i].name) : MUSCLES[i].name; layer.appendChild(t.el); tags.push(t);
       }
       tags.forEach(function (t) { t.w = t.pill.offsetWidth; t0h = t.pill.offsetHeight || t0h; });
       // turn to the side where most of the lit muscles are; a three-quarter view shows a mixed set

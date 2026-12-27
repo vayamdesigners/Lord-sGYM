@@ -1,2 +1,5 @@
+# The assistant needs one setting in Netlify: Site configuration > Environment variables > ANTHROPIC_API_KEY
 [build]
   publish = "site"
+[functions]
+  directory = "netlify/functions"

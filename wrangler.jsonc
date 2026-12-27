@@ -1,6 +1,16 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "lords-gym-website",
+  "main": "server/worker.mjs",
   "compatibility_date": "2026-12-12",
-  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+  "assets": { "directory": "./site", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+
+  // The assistant. The key is a secret and never goes in this file:  npx wrangler secret put ANTHROPIC_API_KEY
+  "vars": { "CHAT_MODEL": "claude-sonnet-5-6" },
+  // Limits per Cloudflare location: 10 questions a minute from one visitor, 60 a minute from everyone.
+  "ratelimits": [
+    { "name": "CHAT_PER_VISITOR", "namespace_id": "4501", "simple": { "limit": 10, "period": 60 } },
+    { "name": "CHAT_EVERYONE", "namespace_id": "4502", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
 }

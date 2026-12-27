@@ -9,11 +9,20 @@
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var store = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   var reduced = mq('(prefers-reduced-motion: reduce)'), fine = mq('(pointer: fine)');
+  /* pages in other languages sit one folder down; their words come from js/i18n/<code>.js */
+  var ROOT = root.dataset.root || '', CODE = (root.lang || 'en').slice(0, 2), WORDS = window.LG_WORDS || {}, SPEAKS = { hi: 'Hindi', te: 'Telugu', ta: 'Tamil', ur: 'Urdu', mr: 'Marathi', kn: 'Kannada' };
+  var T = function (s, v) { s = WORDS[s] || s; return v ? s.replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }) : s; };
+  /* the address of a page: /visit on the website, visit.html when the pages are opened as files */
+  var FILES = root.hasAttribute('data-html') || location.protocol === 'file:';
+  var page = function (name, folder) { return (folder || '') + (FILES ? name + '.html' : name === 'index' ? (folder ? '' : './') : name); };
+  if (location.protocol === 'file:' && !root.hasAttribute('data-html')) $$('a[href]').forEach(function (a) {
+    var m = a.getAttribute('href').match(/^(?![a-z]+:|#)([^#?]*)(.*)$/); if (m && m[1] && !/\.\w+$/.test(m[1])) a.setAttribute('href', (/(^|\/)\.?$/.test(m[1]) ? m[1] + 'index' : m[1]) + '.html' + m[2]);
+  });
   var scrollFns = [], resizeFns = [], PHONE = '916305814045';
   var LG = window.LG = {
-    $: $, $$: $$, clamp: clamp, reduced: reduced, fine: fine,
+    $: $, $$: $$, T: T, root: ROOT, lang: CODE, page: page, clamp: clamp, reduced: reduced, fine: fine,
     onScroll: function (fn) { scrollFns.push(fn); fn(window.scrollY, window.innerHeight); }, onResize: function (fn) { resizeFns.push(fn); },
-    wa: function (t) { return 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(t); },
+    wa: function (t) { return 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(t + (SPEAKS[CODE] ? ' (I prefer ' + SPEAKS[CODE] + '.)' : '')); },
     /* the plates remember how far they have turned, so they carry on from page to page */
     turn: function () { return turn0; }
   };
@@ -21,7 +30,7 @@
 
   /* ---------- the path: six plates, one per page ---------- */
   var PATH = [
-    { id: 'wellness', name: 'Wellness' }, { id: 'training', name: 'Training' }, { id: 'plan', name: 'The plan' }, { id: 'learn', name: 'Learn', file: 'knowledge-hub' }, { id: 'results', name: 'Results' }, { id: 'visit', name: 'Visit' }
+    { id: 'wellness', name: T('Wellness') }, { id: 'training', name: T('Training') }, { id: 'plan', name: T('The plan') }, { id: 'learn', name: T('Learn'), file: 'knowledge-hub' }, { id: 'results', name: T('Results') }, { id: 'visit', name: T('Visit') }
   ];
   var here = document.body.dataset.page, seen = (store.get('lg-seen') || '').split(',').filter(Boolean);
   if (PATH.some(function (p) { return p.id === here; }) && seen.indexOf(here) < 0) { seen.push(here); store.set('lg-seen', seen.join(',')); }
@@ -32,12 +41,12 @@
       var on = seen.indexOf(p.id) > -1, isNext = p.id === next;
       if (!on && !isNext) { if (next !== 'done') return; }
       html += (on || isNext) ? '<span class="bp bp-' + p.id + (isNext && !on ? ' bp-next' : '') + '"><b>' + p.name + '</b></span>'
-        : '<a class="bp bp-missing" href="' + (p.file || p.id) + '.html"><b>' + p.name + '</b></a>';
+        : '<a class="bp bp-missing" href="' + page(p.file || p.id) + '"><b>' + p.name + '</b></a>';
     });
     $('.bar-plates', bar).innerHTML = html;
     if (next === 'done') {
       var left = PATH.filter(function (p) { return seen.indexOf(p.id) < 0; }), h = $('[data-loaded-title]'), t = $('[data-loaded-text]');
-      if (left.length && h) { h.textContent = left.length === 1 ? 'One plate to go' : left.length + ' plates to go'; t.textContent = 'You skipped ' + left.map(function (p) { return p.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap a plate to load it, or come up now and lift what you have.'; }
+      if (left.length && h) { ($('span', h) || h).textContent = left.length === 1 ? T('One plate to go') : T('{n} plates to go', { n: left.length }); t.textContent = T('Not opened yet: {list}. Tap a plate to load it, or come up now and lift what you have.', { list: left.map(function (p) { return p.name; }).join(', ') }); }
     }
   });
 
@@ -57,7 +66,7 @@
   function hydTime() { var d = new Date(); return (d.getUTCHours() * 60 + d.getUTCMinutes() + 330) % 1440; }
   function status() {
     var now = hydTime(), cur = SESSIONS.filter(function (s) { return now >= s[0] && now < s[1]; })[0], nx = SESSIONS.filter(function (s) { return s[0] > now; })[0];
-    var text = cur ? 'Open now, until ' + clock(cur[1]) : 'Closed now, opens ' + (nx ? 'at ' + clock(nx[0]) : 'tomorrow at ' + clock(SESSIONS[0][0]));
+    var text = cur ? T('Open now, until {t}', { t: clock(cur[1]) }) : nx ? T('Closed now, opens at {t}', { t: clock(nx[0]) }) : T('Closed now, opens tomorrow at {t}', { t: clock(SESSIONS[0][0]) });
     $$('[data-status]').forEach(function (el) { el.textContent = text; el.classList.toggle('open', !!cur); });
   }
   status(); setInterval(status, 60000);
@@ -71,7 +80,7 @@
     if (f && nav.dataset.on !== f.dataset.field) nav.dataset.on = f.dataset.field;
   }
   function setMenu(open) {
-    menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? 'Close' : 'Menu';
+    menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? T('Close') : T('Menu');
     root.classList.toggle('menu-open', open); nav.classList.remove('away'); headerColour();
   }
   if (menu) {
@@ -129,12 +138,32 @@
     var items = $$('.kh-list li', hub), box = $('#find'), chips = $$('.chip', hub), out = $('[data-found]', hub), group = '';
     function show() {
       var words = box.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0;
-      items.forEach(function (li) { var ok = (!group || li.dataset.g === group) && words.every(function (w) { return li.dataset.k.indexOf(w) > -1; }); li.classList.toggle('none', !ok); if (ok) n++; });
-      out.textContent = n ? n + (n === 1 ? ' article' : ' articles') : 'Nothing on that yet. Ask us on WhatsApp and it may become the next one.';
+      items.forEach(function (li) { var ok = (!group || li.dataset.g === group) && words.every(function (w) { return (li.dataset.k + ' ' + li.textContent.toLowerCase()).indexOf(w) > -1; }); li.classList.toggle('none', !ok); if (ok) n++; });
+      out.textContent = n ? (n === 1 ? T('1 article') : T('{n} articles', { n: n })) : T('Nothing on that yet. Ask us on WhatsApp and it may become the next one.');
     }
     box.addEventListener('input', show);
     chips.forEach(function (c) { c.addEventListener('click', function () { group = c.dataset.g; chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); }); show(); }); });
   })();
+
+  /* ---------- questions: type to shorten the list ---------- */
+  var qbox = $('#faq-find');
+  if (qbox) qbox.addEventListener('input', function () {
+    var words = qbox.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+    $$('.faq-g').forEach(function (g) {
+      var any = false;
+      $$('details', g).forEach(function (d) { var hay = (d.dataset.k + ' ' + d.textContent).toLowerCase(), ok = words.every(function (w) { return hay.indexOf(w) > -1; }); d.classList.toggle('none', !ok); d.open = ok && words.length > 0 && n < 3; if (ok) { n++; any = true; } });
+      g.classList.toggle('none', !any);
+    });
+    $('[data-faq-found]').textContent = !words.length ? '' : n ? (n === 1 ? T('1 question') : T('{n} questions', { n: n })) : T('No question like that yet. Ask the assistant in the corner, or call us.');
+  });
+
+  /* ---------- stories: swipe, or use the arrows ---------- */
+  $$('.stories').forEach(function (row) {
+    var end = $('.stories-end', row.parentElement), rtl = root.dir === 'rtl', step = function (d) { row.scrollBy({ left: d * (rtl ? -1 : 1) * 330, behavior: reduced ? 'auto' : 'smooth' }); };
+    var btns = [-1, 1].map(function (d) { var b = document.createElement('button'); b.type = 'button'; b.className = 'round'; b.setAttribute('aria-label', d < 0 ? T('Previous tip') : T('Next tip')); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ((d < 0) !== rtl ? 'M15 4 7 12l8 8' : 'M9 4l8 8-8 8') + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'; b.addEventListener('click', function () { step(d); }); end.appendChild(b); return b; });
+    var ends = function () { var x = Math.abs(row.scrollLeft); btns[0].disabled = x < 8; btns[1].disabled = x > row.scrollWidth - row.clientWidth - 8; };
+    row.addEventListener('scroll', ends, { passive: true }); LG.onResize(ends); ends();
+  });
 
   /* ---------- wellness: pick a condition ---------- */
   var picker = $('.picker');
@@ -145,7 +174,8 @@
       if (focus) tabs[i].focus();
       LG.muscles = panels[i].dataset.muscles.split(' ');
       /* the still stands in until the 3D is ready, and for good where 3D is not available */
-      if (still && still.getAttribute('src') !== 'img/fig-' + tabs[i].dataset.id + '.webp') { still.src = 'img/fig-' + tabs[i].dataset.id + '.webp'; still.alt = 'The same figure with the muscles for ' + tabs[i].textContent.trim().toLowerCase() + ' picked out in gold'; }
+      var pic = ROOT + 'img/fig-' + tabs[i].dataset.id + '.webp';
+      if (still && still.getAttribute('src') !== pic) { still.src = pic; still.alt = T('The same figure with these muscles picked out in gold: {name}', { name: tabs[i].textContent.trim() }); }
       if (window.LG3D && window.LG3D.current && window.LG3D.current.focus) window.LG3D.current.focus(LG.muscles);
       if (!quiet) try { history.replaceState(null, '', '#' + tabs[i].dataset.id); } catch (e) {}
     }
@@ -207,7 +237,7 @@
     thumbs.forEach(function (t) {
       t.addEventListener('click', function () {
         thumbs.forEach(function (o) { o.setAttribute('aria-pressed', String(o === t)); });
-        $('.c-before', big).src = 'img/' + t.dataset.id + '-before.jpg'; $('.c-after', big).src = 'img/' + t.dataset.id + '-after.jpg';
+        $('.c-before', big).src = ROOT + 'img/' + t.dataset.id + '-before.jpg'; $('.c-after', big).src = ROOT + 'img/' + t.dataset.id + '-after.jpg';
         cap.textContent = t.dataset.cap; var r = $('input', big); r.value = 50; big.style.setProperty('--x', '50%');
         big.classList.remove('swap'); void big.offsetWidth; big.classList.add('swap');
       });
@@ -218,7 +248,7 @@
   var voices = $('.voices');
   if (voices) (function () {
     var qs = $$('.voice', voices), i = 0;
-    function show(n) { i = (n + qs.length) % qs.length; qs.forEach(function (q, k) { q.hidden = k !== i; }); $('[data-count]', voices).textContent = (i + 1) + ' of ' + qs.length; }
+    function show(n) { i = (n + qs.length) % qs.length; qs.forEach(function (q, k) { q.hidden = k !== i; }); $('[data-count]', voices).textContent = T('{i} of {n}', { i: i + 1, n: qs.length }); }
     $('[data-prev]', voices).addEventListener('click', function () { show(i - 1); }); $('[data-next]', voices).addEventListener('click', function () { show(i + 1); }); show(0);
   })();
 
@@ -226,9 +256,9 @@
   var form = $('#book');
   if (form) form.addEventListener('submit', function (e) {
     e.preventDefault(); var d = new FormData(form), name = (d.get('name') || '').toString().trim(), msg = $('.form-msg', form);
-    if (!name) { msg.textContent = 'Add your name first, so the coach knows who is coming.'; form.elements.name.focus(); return; }
+    if (!name) { msg.textContent = T('Add your name first, so the coach knows who is coming.'); form.elements.name.focus(); return; }
     var text = 'Hello Lord\'s Gym, I am ' + name + '. I want to ' + d.get('goal') + '. I would like to visit in the ' + d.get('time') + '.';
-    msg.textContent = 'WhatsApp is opening with your message. Press send there.';
+    msg.textContent = T('WhatsApp is opening with your message. Press send there.');
     var w = window.open(LG.wa(text), '_blank', 'noopener'); if (w === null) { /* noopener returns null even when it opens */ }
   });
 
@@ -253,7 +283,7 @@
   function webgl() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
   function start3D() {
     if (!webgl()) { stage.classList.add('no3d'); return; }
-    script('vendor/three.min.js').then(function () { return script('js/stage3d.js'); }).then(function () {
+    script(ROOT + 'vendor/three.min.js').then(function () { return script(ROOT + 'js/stage3d.js'); }).then(function () {
       if (window.LG3D) { window.LG3D.current = window.LG3D[stage.dataset.stage](stage, { focus: LG.muscles }); run(); }
     }).catch(function () { stage.classList.add('no3d'); });
   }
