@@ -17,23 +17,31 @@
     return LG.page(name || near, LG.root + (code === 'en' ? '' : code + '/')) + (name ? location.hash : '');
   }
   function choose(code) {
-    store.set(code); if (box) box.close();
-    if (code === cur) { if (home && LG.openChat && once.get('lg-first')) { once.set('lg-first'); LG.openChat(true); } return; }
+    store.set(code);
+    if (code === cur) { if (box) box.close(); settle(); return; }
+    if (!(LG.intro && LG.intro.on) && box) box.close();                     // on the opening screen the choice stays up until the new page is there
+    try { sessionStorage.setItem('lg-intro', 'in'); } catch (e) {}
     location.href = address(code);
+  }
+  /* the language is settled: open the site if the opening screen is still up, then the chat on a first visit */
+  function settle() {
+    var wait = 0; if (LG.intro && LG.intro.on) { LG.intro.leave(); wait = 700; }
+    if (home && LG.openChat && once.get('lg-first')) { once.set('lg-first'); setTimeout(function () { LG.openChat(true); }, wait); }
   }
 
   function guess() {
     var want = (navigator.languages || [navigator.language || 'en']).map(function (l) { return l.slice(0, 2).toLowerCase(); });
     return want.filter(known)[0] || 'en';
   }
-  function open(strip) {
-    if (box) { box.className = 'langs' + (strip ? ' strip' : ''); } else {
-      box = document.createElement('dialog'); box.className = 'langs' + (strip ? ' strip' : ''); box.setAttribute('aria-labelledby', 'langs-h'); box.setAttribute('translate', 'no');
+  function open(strip, full) {
+    var look = 'langs' + (strip ? ' strip' : full ? ' full' : '');
+    if (box) { box.className = look; } else {
+      box = document.createElement('dialog'); box.className = look; box.setAttribute('aria-labelledby', 'langs-h'); box.setAttribute('translate', 'no');
       box.innerHTML = '<div class="langs-top"><img src="' + LG.root + 'img/disc-hub.webp" alt="" width="618" height="618"><div><h2 id="langs-h"></h2><p>One life. Live fit.</p></div></div><ul>' +
         LANGS.map(function (l) { return '<li><button type="button" class="pick" data-code="' + l[0] + '" lang="' + l[0] + '"><b>' + l[1] + '</b>' + (l[0] === 'en' ? '' : '<small lang="en">' + l[2] + '</small>') + '</button></li>'; }).join('') + '</ul>';
       body.appendChild(box);
       box.addEventListener('click', function (e) { var b = e.target.closest('.pick'); if (b) choose(b.dataset.code); });
-      box.addEventListener('cancel', function () { if (!store.get()) { store.set(cur); if (home && LG.openChat && once.get('lg-first')) { once.set('lg-first'); LG.openChat(true); } } });
+      box.addEventListener('cancel', function () { if (!store.get()) { store.set(cur); settle(); } });
     }
     var hint = store.get() || (cur === 'en' ? guess() : cur);
     $('#langs-h', box).textContent = TITLE[hint] || TITLE.en; $('#langs-h', box).lang = hint;
@@ -58,7 +66,7 @@
     });
   }
   if (cur === 'en' && !saved) {
-    if (home) { once.set('lg-first', '1'); open(false); } else setTimeout(function () { open(true); }, 1500);
+    if (home) { once.set('lg-first', '1'); if (LG.intro && LG.intro.on) LG.intro.ask = function () { open(false, true); }; else open(false); } else setTimeout(function () { open(true); }, 1500);
   }
   LG.langOpen = open; LG.firstVisit = function () { return once.get('lg-first') === '1'; }; LG.firstDone = function () { once.set('lg-first'); };
 })();

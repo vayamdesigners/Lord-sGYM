@@ -35,6 +35,15 @@ A plain host that only serves files can show the site, but not the AI. For such 
 
 `site/_headers` holds the security rules. They allow only this site's own files. If you add Google Analytics, Cloudflare Web Analytics, a map or a video from another site, add its address to `Content-Security-Policy` there, or the browser will block it.
 
+## The opening
+
+The home page opens on black with only the gym's logo: the fist, LORD'S GYM, FITNESS FOR ANYONE and ANYTIME FITNESS around it, then the ribbon "One life. Live fit." The logo then shrinks into the one in the header. A first visitor chooses a language next; the choice is saved in the browser and is not asked again unless that browser's data is cleared.
+
+- It takes about 7 seconds the first time and 4 to 5 after that. A tap, Enter or Escape skips it.
+- It plays every time someone arrives on the home page, from Google, a link or by typing the address, and when they reload it. It does not play when they come back to the home page from another page here, and it never plays on the other pages, so people who arrive from Google go straight to the answer.
+- The logo is drawn from `tools/pages/logo.json`, traced from the gym's own file. The movement and its timings are in `site/js/intro.js`.
+- "Anytime Fitness" is also the registered name of another gym company with clubs in Hyderabad. To drop those two words from the opening, set `ANYTIME_FITNESS = False` in `tools/pages/intro.py` and run the build.
+
 ## Switch on the AI assistant
 
 The chat works without this: tapped questions are always answered from the FAQ, and typed ones are matched to it. With a key, typed questions go to Claude, which answers in the visitor's language from the same approved facts.
@@ -74,6 +83,8 @@ The header, footer and page frame are shared, so pages are written by a small Py
 | Phone number | search for `6305814045` in `tools/pages/` and at the top of `site/js/site.js` |
 | Opening hours | `tools/pages/build.py`, and near the top of `site/js/site.js` (these drive "Open now") |
 | Which muscles light up for a condition | the `C` list under "wellness" in `tools/pages/build.py` |
+| What each Wellness tab says | the same list: why, what is worked out in person, and the coach's question |
+| The opening | `tools/pages/intro.py`, `site/js/intro.js` |
 | Colours | the first lines of `:root` in `site/css/site.css` |
 | Before and after photos | replace the files in `site/img/`, keeping the names (`t3-before.jpg`, `t3-after.jpg`) |
 | Cursors | `python tools/cursors.py` |
@@ -95,6 +106,7 @@ The models are in `site/models/`. They load only when they are about to be seen.
 ## Before launch
 
 - Coach Krishna reads and approves the Wellness page, every article and the food notes.
+- The gym confirms with a trademark lawyer that it may keep using the words "Anytime Fitness".
 - Written consent from every member whose photo or words appear.
 - The address on the Google Business Profile matches the website: Road No. 1, Sai Nagar, Alkapuri.
 - Opening hours, membership lengths, fees and joining offers confirmed.

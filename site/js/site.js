@@ -28,6 +28,10 @@
   };
   var turn0 = parseFloat(store.get('lg-turn')) || 0;
 
+  /* the opening is for people who arrive, not for people already walking around in here: a link to our own page leaves a note (read in tools/pages/intro.py) */
+  if (store.get('lg-intro') === 'in') store.set('lg-intro', '1');
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && a.host === location.host && a.protocol === location.protocol) store.set('lg-intro', 'in'); }, true);
+
   /* ---------- the path: six plates, one per page ---------- */
   var PATH = [
     { id: 'wellness', name: T('Wellness') }, { id: 'training', name: T('Training') }, { id: 'plan', name: T('The plan') }, { id: 'learn', name: T('Learn'), file: 'knowledge-hub' }, { id: 'results', name: T('Results') }, { id: 'visit', name: T('Visit') }
