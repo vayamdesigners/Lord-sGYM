@@ -1,19 +1,22 @@
 # Lord's Gym website
 
-41 pages in English and 54 in six other languages, as plain HTML, CSS and JavaScript in `site/`, plus one small server function for the AI assistant in `server/`. No build needed to publish.
+42 pages in English and 60 in six other languages, as plain HTML, CSS and JavaScript in `site/`, plus one small server function for the AI assistant in `server/`. No build needed to publish.
 
-| Section | Address | Colour |
+| Section | Address | Colours |
 | --- | --- | --- |
 | Home | `/` | navy |
-| Wellness: sugar, thyroid, weight, BP, PCOS, liver, menopause, low muscle | `/wellness` | magenta |
+| Wellness: sugar, thyroid, weight, BP, PCOS, liver, menopause, low muscle | `/wellness` | neon blue and ice |
+| Lifestyle: the other 23 hours | `/lifestyle` | mist |
 | Training, and the Gen Z tips | `/training` | charcoal |
-| The plan, and the thali | `/plan` | gold |
-| Knowledge Hub and its 23 articles | `/knowledge-hub`, `/learn/...` | black |
+| The plan, and the thali | `/plan` | gold and sand |
+| Knowledge Hub and its 23 articles | `/knowledge-hub`, `/learn/...` | black; the articles are ice, sand, mist or ivory by topic |
 | Results | `/results` | ivory |
-| Visit | `/visit` | cyan |
-| Why a gym, and why Lord's | `/why-lords-gym` | magenta |
-| 33 questions and answers | `/faq` | cyan |
-| 8 service pages | `/personal-training`, `/gym-membership`, `/weight-management`, `/strength-training`, `/nutrition-coaching`, `/womens-health`, `/beginner-fitness`, `/programmes` | |
+| Visit | `/visit` | cobalt blue |
+| Why a gym, and why Lord's | `/why-lords-gym` | navy |
+| 33 questions and answers | `/faq` | mist |
+| 8 service pages | `/personal-training`, `/gym-membership`, `/weight-management`, `/strength-training`, `/nutrition-coaching`, `/womens-health`, `/beginner-fitness`, `/programmes` | ice, sand, mist or ivory |
+
+Two colour rules hold the site together. The header and footer are the same ink on every page. Inside a page, every section is a close shade of the same family, never a different colour.
 
 `404.html` and `privacy.html` complete the set. Picture and model credits are on the privacy page. The figure's licence requires them, so keep them.
 
@@ -31,7 +34,7 @@ Then open the address it prints. This runs the site exactly as Cloudflare will, 
 
 A plain host that only serves files can show the site, but not the AI. For such a host run `python tools/pages/build.py --html` first, which puts `.html` back on the links.
 
-`site/_redirects` sends 38 old addresses to the matching new page. The others kept their old address. Keep this file, or old Google results will lead to "page not found".
+`site/_redirects` sends 39 old addresses to the matching new page. The others kept their old address. Keep this file, or old Google results will lead to "page not found".
 
 `site/_headers` holds the security rules. They allow only this site's own files. If you add Google Analytics, Cloudflare Web Analytics, a map or a video from another site, add its address to `Content-Security-Policy` there, or the browser will block it.
 
@@ -63,7 +66,7 @@ What the assistant may and may not say is written in plain English at the top of
 
 English, Hindi, Telugu, Tamil, Urdu, Marathi and Kannada. The translations are saved text, not live machine translation, so they load instantly, cost nothing and Google can read them. They are in `tools/pages/i18n/<code>.json`, English on the left and the translation on the right. Correct one there and run the build.
 
-The nine main pages are translated. The articles, the service pages and the privacy page are in English and say so on the link.
+The ten main pages are translated. The articles, the service pages and the privacy page are in English and say so on the link.
 
 After changing English text, the build lists what needs translating again. `python tools/pages/add_language.py te` writes that list to a file; fill it in and load it with `python tools/pages/add_language.py te that-file.txt`. A new language also needs a line in `i18n.py`, `site/js/lang.js`, `site/js/site.js` and `server/assistant.mjs`, and a typeface in `site/css/lang.css`.
 
@@ -85,7 +88,10 @@ The header, footer and page frame are shared, so pages are written by a small Py
 | Which muscles light up for a condition | the `C` list under "wellness" in `tools/pages/build.py` |
 | What each Wellness tab says | the same list: why, what is worked out in person, and the coach's question |
 | The opening | `tools/pages/intro.py`, `site/js/intro.js` |
-| Colours | the first lines of `:root` in `site/css/site.css` |
+| The hours on the Lifestyle page | the `DAY` list under "lifestyle" in `tools/pages/build.py`, pictures `site/img/day-*.webp` |
+| Which page is suggested where | `tools/pages/tips.py` |
+| The health conditions in the visit form | the `WHICH` list under "visit" in `tools/pages/build.py` |
+| Colours | the first lines of `:root` in `site/css/site.css`, and the list of fields under it |
 | Before and after photos | replace the files in `site/img/`, keeping the names (`t3-before.jpg`, `t3-after.jpg`) |
 | Cursors | `python tools/cursors.py` |
 
@@ -96,6 +102,18 @@ When you replace a picture or a model, give it a new file name. Browsers keep pi
 `docs/seo-keyword-map.csv` lists every keyword from the strategy file, the page that covers it, and whether the exact phrase appears. Each page has its own title, description and structured data. `sitemap.xml` is written with the pages; submit it in Google Search Console after launch.
 
 `python tools/crawl.py` checks the running site the way Screaming Frog does: broken links, redirects, titles, descriptions, headings, language tags, image sizes, structured data and the sitemap. Run it after every change. After launch: `python tools/crawl.py https://lordsgym.in`.
+
+## Answers from AI (Google AI Overviews, ChatGPT, Perplexity)
+
+These read the same pages as search engines, so the work is mostly the same: pages they may read, plain answers, the same facts everywhere. On this site that is done: questions with short answers on `/faq` and every article, sources under the health articles, and `robots.txt` naming the AI search crawlers. After launch:
+
+- Open https://lordsgym.in/robots.txt. Cloudflare adds its own lines at the top. `OAI-SearchBot`, `PerplexityBot` and `Googlebot` must not be under a `Disallow: /`. The switches are in the Cloudflare dashboard under Security, Settings: keep Search and Agent on Allow.
+- Keep the Google Business Profile complete, and the name, address, phone and hours identical there, here and on every listing.
+- Watch the "Generative AI performance" report in Google Search Console.
+
+## The suggestion card
+
+After about seven seconds and some scrolling, a small card suggests one other page that fits the one being read. It leaves after ten seconds, or with its X. A page already opened in this visit is not suggested, and someone who closes the card twice does not see it again in that visit.
 
 ## 3D
 

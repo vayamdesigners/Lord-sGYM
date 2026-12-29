@@ -8,7 +8,7 @@
   'use strict';
   var LG = window.LG, T = LG.T, $ = LG.$, root = document.documentElement, body = document.body, rtl = root.dir === 'rtl';
   var CALL = 'tel:+916305814045', LOG = 'lg-chat', MAX = 500;
-  var HERE = LG.lang === 'en' ? [] : 'index why-lords-gym faq wellness training plan results visit knowledge-hub'.split(' ');   // pages this language has of its own
+  var HERE = LG.lang === 'en' ? [] : 'index why-lords-gym faq wellness lifestyle training plan results visit knowledge-hub'.split(' ');   // pages this language has of its own
   var panel, log, hints, form, box, send, opener, KB = null, busy = false, offline = false;
   var store = { get: function () { try { return JSON.parse(sessionStorage.getItem(LOG)) || []; } catch (e) { return []; } }, set: function (v) { try { sessionStorage.setItem(LOG, JSON.stringify(v.slice(-24))); } catch (e) {} } };
   var talk = store.get();   // [{ me: true|false, text: '...' }], kept only until the tab is closed

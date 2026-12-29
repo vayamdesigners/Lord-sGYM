@@ -32,9 +32,9 @@
   if (store.get('lg-intro') === 'in') store.set('lg-intro', '1');
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && a.host === location.host && a.protocol === location.protocol) store.set('lg-intro', 'in'); }, true);
 
-  /* ---------- the path: six plates, one per page ---------- */
+  /* ---------- the path: seven plates, one per page ---------- */
   var PATH = [
-    { id: 'wellness', name: T('Wellness') }, { id: 'training', name: T('Training') }, { id: 'plan', name: T('The plan') }, { id: 'learn', name: T('Learn'), file: 'knowledge-hub' }, { id: 'results', name: T('Results') }, { id: 'visit', name: T('Visit') }
+    { id: 'wellness', name: T('Wellness') }, { id: 'lifestyle', name: T('Lifestyle') }, { id: 'training', name: T('Training') }, { id: 'plan', name: T('The plan') }, { id: 'learn', name: T('Learn'), file: 'knowledge-hub' }, { id: 'results', name: T('Results') }, { id: 'visit', name: T('Visit') }
   ];
   var here = document.body.dataset.page, seen = (store.get('lg-seen') || '').split(',').filter(Boolean);
   if (PATH.some(function (p) { return p.id === here; }) && seen.indexOf(here) < 0) { seen.push(here); store.set('lg-seen', seen.join(',')); }
@@ -75,28 +75,15 @@
   }
   status(); setInterval(status, 60000);
 
-  /* ---------- header: takes the colour of the chapter under it, steps aside on the way down ---------- */
-  var nav = $('.nav'), menu = $('#menu'), menuBtn = $('.menu-btn'), fields = $$('main > section, footer'), lastY = window.scrollY;
-  function headerColour() {
-    if (menu && !menu.hidden) { nav.dataset.on = 'navy'; return; }
-    var probe = 40, f = fields[0];
-    for (var i = 0; i < fields.length; i++) { var r = fields[i].getBoundingClientRect(); if (r.top <= probe) f = fields[i]; }
-    if (f && nav.dataset.on !== f.dataset.field) nav.dataset.on = f.dataset.field;
-  }
-  function setMenu(open) {
-    menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? T('Close') : T('Menu');
-    root.classList.toggle('menu-open', open); nav.classList.remove('away'); headerColour();
-  }
+  /* ---------- the menu on small screens. The header itself never moves or changes colour ---------- */
+  var menu = $('#menu'), menuBtn = $('.menu-btn');
   if (menu) {
+    var setMenu = function (open) {
+      menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.firstElementChild.textContent = open ? T('Close') : T('Menu'); root.classList.toggle('menu-open', open);
+    };
     menuBtn.addEventListener('click', function () { setMenu(menu.hidden); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
   }
-  LG.onScroll(function (y) {
-    headerColour();
-    if (menu && !menu.hidden) return;
-    if (Math.abs(y - lastY) > 6) { nav.classList.toggle('away', y > lastY && y > 160); lastY = y; }
-    nav.classList.toggle('top', y < 12);
-  });
 
   /* ---------- plates drawn as pictures: they roll with the scroll ---------- */
   var rolls = $$('[data-roll]').map(function (el) { return { el: el, k: parseFloat(el.dataset.roll) || 1, on: true }; });
@@ -176,7 +163,7 @@
     function pick(i, focus, quiet) {
       tabs.forEach(function (t, k) { var on = k === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; panels[k].hidden = !on; });
       if (focus) tabs[i].focus();
-      LG.muscles = panels[i].dataset.muscles.split(' ');
+      LG.muscles = panels[i].dataset.muscles.split(' '); LG.topic = tabs[i].dataset.id;
       /* the still stands in until the 3D is ready, and for good where 3D is not available */
       var pic = ROOT + 'img/fig-' + tabs[i].dataset.id + '.webp';
       if (still && still.getAttribute('src') !== pic) { still.src = pic; still.alt = T('The same figure with these muscles picked out in gold: {name}', { name: tabs[i].textContent.trim() }); }
@@ -228,8 +215,24 @@
     var spots = $$('.spot', thali), notes = $$('.note', thali);
     var serve = function (i) { spots.forEach(function (s, k) { s.setAttribute('aria-pressed', String(k === i)); }); notes.forEach(function (n, k) { n.classList.toggle('on', k === i); }); };
     spots.forEach(function (s, i) { s.addEventListener('click', function () { serve(i); }); if (fine) s.addEventListener('pointerenter', function () { serve(i); }); });
-    $$('.thali-list button', thali).forEach(function (b, i) { b.addEventListener('click', function () { serve(i); }); });
   }
+
+  /* ---------- lifestyle: tap an hour, or drag round the ring ---------- */
+  var clockEl = $('.clock');
+  if (clockEl) (function () {
+    var hours = $$('.hour', clockEl), moments = $$('.moment', clockEl), at = hours.map(function (h) { return parseFloat(h.style.getPropertyValue('--h')); }), drag = false;
+    function show(i) { hours.forEach(function (h, k) { h.setAttribute('aria-pressed', String(k === i)); }); moments.forEach(function (m, k) { m.classList.toggle('on', k === i); }); }
+    hours.forEach(function (h, i) { h.addEventListener('click', function () { show(i); }); });
+    function near(ev) {
+      var r = clockEl.getBoundingClientRect(), x = ev.clientX - r.left - r.width / 2, y = ev.clientY - r.top - r.height / 2, a = Math.atan2(x, -y) * 180 / Math.PI, best = 0, gap = 999;
+      at.forEach(function (h, i) { var d = Math.abs(((a - h + 540) % 360) - 180); if (d < gap) { gap = d; best = i; } }); show(best);
+    }
+    function onRing(ev) { var r = clockEl.getBoundingClientRect(), d = Math.hypot(ev.clientX - r.left - r.width / 2, ev.clientY - r.top - r.height / 2) / r.width; return d > 0.385 && d < 0.53; }
+    if (fine) {   // on phones a finger on the ring scrolls the page, and the hours are big enough to tap
+      clockEl.addEventListener('pointerdown', function (ev) { if (onRing(ev)) { drag = true; near(ev); } });
+      window.addEventListener('pointermove', function (ev) { if (drag) near(ev); }); window.addEventListener('pointerup', function () { drag = false; });
+    }
+  })();
 
   /* ---------- before / after ---------- */
   $$('.compare').forEach(function (c) {
@@ -258,13 +261,50 @@
 
   /* ---------- the visit form writes a WhatsApp message; nothing is stored or sent by this site ---------- */
   var form = $('#book');
-  if (form) form.addEventListener('submit', function (e) {
-    e.preventDefault(); var d = new FormData(form), name = (d.get('name') || '').toString().trim(), msg = $('.form-msg', form);
-    if (!name) { msg.textContent = T('Add your name first, so the coach knows who is coming.'); form.elements.name.focus(); return; }
-    var text = 'Hello Lord\'s Gym, I am ' + name + '. I want to ' + d.get('goal') + '. I would like to visit in the ' + d.get('time') + '.';
-    msg.textContent = T('WhatsApp is opening with your message. Press send there.');
-    var w = window.open(LG.wa(text), '_blank', 'noopener'); if (w === null) { /* noopener returns null even when it opens */ }
-  });
+  if (form) (function () {
+    var HEALTH = 'train with a health condition', which = $('[data-which]', form), msg = $('.form-msg', form);
+    var asked = function () { which.hidden = new FormData(form).get('goal') !== HEALTH; };
+    form.addEventListener('change', function () { asked(); msg.textContent = ''; }); asked();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); var d = new FormData(form), name = (d.get('name') || '').toString().trim(), goal = d.get('goal');
+      if (!name) { form.elements.name.focus(); msg.textContent = T('Add your name first, so the coach knows who is coming.'); return; }
+      if (goal === HEALTH) {
+        var other = (d.get('other') || '').toString().trim(), list = d.getAll('condition'); if (other) list.push(other);
+        if (!list.length) { $('input', which).focus(); msg.textContent = T('Tap your health condition or type it, so the coach can prepare.'); return; }   // focus first: leaving a field counts as a change, which clears the message
+        goal += ' (' + list.join(', ') + ')';
+      }
+      var text = 'Hello Lord\'s Gym, I am ' + name + '. I want to ' + goal + '. I would like to visit in the ' + d.get('time') + '.';
+      msg.textContent = T('WhatsApp is opening with your message. Press send there.');
+      window.open(LG.wa(text), '_blank', 'noopener');
+    });
+  })();
+
+  /* ---------- one suggestion per page: comes in after some reading, leaves after a few seconds or with the X.
+     Which pages it can suggest is decided in tools/pages/tips.py ---------- */
+  (function () {
+    var name = function (href) { return new URL(href, location.href).pathname.split('/').filter(function (x) { return x && !/^[a-z]{2}$/.test(x); }).join('/').replace(/\.html$/, '') || 'index'; };
+    var been = (store.get('lg-been') || '').split(',').filter(Boolean), me = name(location.href); if (been.indexOf(me) < 0) { been.push(me); store.set('lg-been', been.slice(-60).join(',')); }
+    var tip = $('.tip'), SHOW = 10000, WAIT = 7000, born = Date.now(), done = false, timer = 0, no = parseInt(store.get('lg-tip-no'), 10) || 0;
+    if (!tip || no >= 2) return;   // closed twice: this person does not want them
+    function busy() { var f = document.activeElement, chat = $('.chat'); return root.classList.contains('intro') || root.classList.contains('menu-open') || $('dialog[open]') || (chat && !chat.hidden) || (f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.type !== 'radio' && f.type !== 'checkbox' && f.type !== 'range'); }
+    function choose() {
+      var rows = $$('a', tip).filter(function (a) { return been.indexOf(name(a.href)) < 0 && (!a.dataset.when || a.dataset.when === LG.topic); });
+      return rows.filter(function (a) { return a.dataset.when; })[0] || rows[0];
+    }
+    function leave() { clearTimeout(timer); tip.classList.remove('in'); setTimeout(function () { tip.hidden = true; }, 600); }
+    function stay() { clearTimeout(timer); timer = setTimeout(function () { if (tip.matches(':hover') || tip.contains(document.activeElement)) stay(); else leave(); }, SHOW); }
+    function come() {
+      if (done || busy()) return; var a = choose(); done = true; if (!a) return;
+      a.hidden = false; tip.hidden = false; void tip.offsetWidth; tip.classList.add('in'); stay();
+    }
+    $('.tip-x', tip).addEventListener('click', function () { store.set('lg-tip-no', String(no + 1)); leave(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !tip.hidden) leave(); });
+    function look(y, vh) {
+      if (done) return; var end = $('.next') || $('.foot'), room = end.getBoundingClientRect().top + y - vh;   // how far there is to read on this page
+      if (Date.now() - born > WAIT && y > Math.min(room * 0.35, vh * 1.6) && y < room) come();
+    }
+    LG.onScroll(look); setTimeout(function () { look(window.scrollY, window.innerHeight); }, WAIT + 300);
+  })();
 
   /* ---------- entrances: the parts of a section rise in, once ---------- */
   $$('main > section').forEach(function (s) { $$('[data-in]', s).forEach(function (el, i) { el.style.setProperty('--d', Math.min(i, 6) * 80 + 'ms'); }); });

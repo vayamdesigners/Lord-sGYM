@@ -21,7 +21,7 @@ SITE = 'https://lordsgym.in/'
 
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'circle', 'rect'}
 INLINE = {'a', 'b', 'strong', 'em', 'i', 'span', 'small', 'br', 'bdi'}
-SAME = {'WhatsApp', 'Instagram @lords_gym'}   # names that are the same everywhere
+SAME = {'WhatsApp', 'Instagram @lords_gym', "Lord's Gym"}   # names that are the same everywhere
 ATTRS = ('alt', 'aria-label', 'placeholder', 'data-cap')
 META = re.compile(r'<meta (?:name="description"|property="og:title"|property="og:description") ')
 

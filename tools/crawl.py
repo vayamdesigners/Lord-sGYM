@@ -15,10 +15,11 @@ def get(u):
     try: r = opener.open(R.Request(u, headers={'User-Agent': 'lords-gym-check'}), timeout=30); return r.status, r.headers, r.read()
     except urllib.error.HTTPError as e: return e.code, e.headers, e.read()
 class Doc(HTMLParser):
-    def __init__(s): super().__init__(); s.links = []; s.files = []; s.meta = {}; s.title = []; s.h1 = []; s.ids = []; s.canon = []; s.alt = {}; s.imgs = []; s.ld = []; s.heads = []; s.words = []; s.on = None; s.skip = 0; s.lang = ''
+    def __init__(s): super().__init__(); s.links = []; s.files = []; s.meta = {}; s.title = []; s.h1 = []; s.ids = []; s.places = []; s.canon = []; s.alt = {}; s.imgs = []; s.ld = []; s.heads = []; s.words = []; s.on = None; s.skip = 0; s.lang = ''
     def handle_starttag(s, t, a):
         a = dict(a)
         if 'id' in a: s.ids.append(a['id'])
+        if a.get('role') == 'tab' and 'data-id' in a: s.places.append(a['data-id'])   # /wellness#sugar opens that tab
         if t == 'html': s.lang = a.get('lang', '')
         if t == 'a' and a.get('href'): s.links.append(a['href'])
         if t == 'link' and a.get('rel') == 'canonical': s.canon.append(a['href'])
@@ -60,7 +61,7 @@ while queue:
         if c >= 400: bad['broken link or file'].append(f'{u} -> {l} ({c})')
         if frag and not isfile: anchors.append((u, page, frag))
 for u, p, f in anchors:
-    if p in pages and U.unquote(f) not in pages[p].ids: bad['link to a missing place on a page'].append(f'{u} -> #{f}')
+    if p in pages and U.unquote(f) not in pages[p].ids + pages[p].places: bad['link to a missing place on a page'].append(f'{u} -> #{f}')
 size = lambda t: sum(not unicodedata.category(c).startswith(('M', 'Cf')) for c in t)   # vowel signs sit on their letter and take no room
 live = lambda u: LIVE + u[len(BASE):]
 text = lambda x: html.unescape(re.sub(r'\s+', ' ', ''.join(x))).strip()

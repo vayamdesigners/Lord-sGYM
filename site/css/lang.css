@@ -14,13 +14,15 @@ body { font-family: Jost, var(--face), "Nirmala UI", sans-serif; line-height: va
 
 .hero-h, .head, .sub, #menu a, .foot-brand p, .stories h3, .bp b { text-transform: none; }
 .hero-h, .head { letter-spacing: 0; line-height: 1; } .hero-h span, .head span { font-size: calc(1em * var(--big)); line-height: var(--tall); white-space: normal; }
-.sub, .why-list dt, .ledger-rows h3, .stories h3, .tabs b, .kh-list b, .level h3, .two dt, .faq summary, .langs h2, .brand { letter-spacing: 0; line-height: var(--tall); }
+.sub, .why-list dt, .ledger-rows h3, .stories h3, .tabs b, .kh-list b, .level h3, .two dt, .faq summary, .langs h2, .moment h2, .tip b, .brand { letter-spacing: 0; line-height: var(--tall); }
+.moment h2 { text-transform: none; font-size: clamp(1.4rem, .8rem + 1.5vw, 2.3rem); margin: 0 0 6px; } .moment p { font-size: clamp(1rem, .9rem + .35vw, 1.2rem); line-height: 1.45; } .tip b { font-size: 1.04rem; }
 .sub { font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2.25rem); } .stories h3 { font-size: 1.85rem; } .why-list dt { font-size: clamp(1.5rem, 1rem + 1.5vw, 2.35rem); } .kh-list b { font-size: clamp(1.2rem, .95rem + .8vw, 1.65rem); }
 .lead, .small, .tabs span, .stories p, .msg, .chat-hints button, .cond dd, .level p, .dial-step p, .note p, .goal p { line-height: var(--text); } .lead { font-size: clamp(1.14rem, 1.02rem + .5vw, 1.42rem); max-width: 36ch; }
 .foot-brand p { font-size: clamp(1.8rem, 5vw, 5.6rem); line-height: var(--tall); letter-spacing: 0; } .brand span { line-height: 1.05; }
+.above .hero-h span { font-size: 1em; line-height: 1; text-transform: uppercase; }   /* the gym's name stays in Latin letters */
 .home .hero-h { font-size: clamp(3rem, min(7.2vw, 15svh), 9rem); }
 .bp b { font-size: 1.05rem; }
-@media (min-width: 861px) { .tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, calc(100% / 6 + 190px)); } .tabs a:last-child { padding-inline-end: 215px; } }
+@media (min-width: 861px) { .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, calc(100% / 7 + 190px)); } .tabs a:last-child { padding-inline-end: 215px; } }
 /* pages that exist only in English say so before anyone taps */
 a[data-en]::after { content: "English"; display: inline-block; margin-inline-start: .6em; padding: .1em .65em; border-radius: 99px; font: 600 .82rem/1.5 Jost, sans-serif; vertical-align: middle; background: var(--fg); color: var(--bg); } a.next-link::after, a.th::after, .kh-list a[data-en]::after { content: none; }
 footer a[data-en]::after { content: "EN"; padding: .05em .5em; font-size: .72rem; opacity: .75; } .kh-list a[data-en] small::after { content: " · English"; }
@@ -33,12 +35,14 @@ footer a[data-en]::after { content: "EN"; padding: .05em .5em; font-size: .72rem
 
 /* ---------------------------------------------------- right to left: Urdu */
 [dir="rtl"] .ask.small { padding: 5px 6px; } [dir="rtl"] .home .disc { right: auto; left: clamp(24px, 4.6vw, 96px); } [dir="rtl"] .ask { right: auto; left: max(18px, env(safe-area-inset-left)); padding: 6px 7px 6px 24px; } [dir="rtl"] .chat { right: auto; left: max(18px, env(safe-area-inset-left)); }
+[dir="rtl"] .tip { right: auto; left: max(18px, env(safe-area-inset-left)); transform: translateX(calc(-100% - 40px)); } [dir="rtl"] .tip.in { transform: none; } [dir="rtl"] .tip a { padding: 14px 14px 14px 54px; } [dir="rtl"] .tip-x { right: auto; left: 4px; } [dir="rtl"] .peek-lifestyle { left: 2vw; }
 [dir="rtl"] .door-body { right: auto; left: -3%; } [dir="rtl"] .peek { right: auto; left: 0; } [dir="rtl"] .peek-visit { left: 0; } [dir="rtl"] .peek-training { left: 2vw; } [dir="rtl"] .peek-wellness { left: 5vw; }
 [dir="rtl"] .faq details p { padding: 4px 0 22px 60px; } :root[lang^="ur"] .chat-top h2, :root[lang^="ur"] .chat-top p { line-height: 1.75; } :root[lang^="ur"] .chat-hints button { line-height: 1.7; }
 [dir="rtl"] .brand span { direction: ltr; text-align: right; }
 [dir="rtl"] .compare { direction: ltr; } [dir="rtl"] .bar, [dir="rtl"] .bar-plates { direction: ltr; } [dir="rtl"] .steady-plate { right: auto; left: 0; }
 [dir="rtl"] .tel, [dir="rtl"] a[href^="tel:"] { unicode-bidi: isolate; }
-@media (max-width: 860px) { [dir="rtl"] .home .disc { left: auto; } [dir="rtl"] .chat { left: 8px; right: 8px; } }
-/* Tamil's word for "menu" is long */
+@media (max-width: 860px) { [dir="rtl"] .tip { left: 12px; } [dir="rtl"] .home .disc { left: auto; } [dir="rtl"] .chat { left: 8px; right: 8px; } }
+/* Tamil words are long: the header row on small laptops, and the word for "menu" on phones */
+@media (min-width: 1141px) and (max-width: 1280px) { :root[lang^="ta"] .nav { gap: 14px; } :root[lang^="ta"] .nav ul { gap: 14px; } :root[lang^="ta"] .nav li a, :root[lang^="ta"] .lang-btn { font-size: .92rem; } }
 @media (max-width: 460px) { :root[lang^="ta"] .nav { gap: 8px; } :root[lang^="ta"] .mk { width: 40px; height: 40px; } :root[lang^="ta"] .brand { gap: 7px; } :root[lang^="ta"] .brand span { font-size: .98rem; } :root[lang^="ta"] .nav-wa { padding-inline: 12px; font-size: .9rem; } :root[lang^="ta"] .menu-btn { font-size: .88rem; padding: 0 2px; } }
 @media (max-width: 380px) { :root[lang^="ta"] .menu-btn { font-size: .8rem; } }

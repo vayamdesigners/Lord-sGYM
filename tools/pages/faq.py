@@ -21,7 +21,7 @@ GROUPS = [
    'see visit look tour show trial demo free before try first dekhna chudali paarkka nodalu baghu'),
   ('offers', 'Are there joining offers?', 'Sometimes. Ask on WhatsApp what is running this month.',
    'offer offers discount deal festival new year student couple chhoot thaggimpu salugai riyayiti savlat'),
-  ('bring', 'What should I bring on the first day?', 'Shoes you can move in, a bottle of water, and any report your doctor gave you.',
+  ('bring', 'What should I bring on the first day?', "Shoes with a good grip and a small bottle of water. If you have a health problem, bring the report for it.",
    'bring wear carry clothes dress shoes bottle towel first day kya lana kapde emi thevali enna tharali'),
   ('contact', 'How do I contact the gym?', 'Call 63058 14045 or 63012 04045, or send a WhatsApp message to 63058 14045. We are @lords_gym on Instagram.',
    'contact call phone number mobile whatsapp instagram talk speak person owner manager sampark baat phone nambar'),
