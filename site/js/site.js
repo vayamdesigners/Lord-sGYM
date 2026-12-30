@@ -165,8 +165,8 @@
       if (focus) tabs[i].focus();
       LG.muscles = panels[i].dataset.muscles.split(' '); LG.topic = tabs[i].dataset.id;
       /* the still stands in until the 3D is ready, and for good where 3D is not available */
-      var pic = ROOT + 'img/fig-' + tabs[i].dataset.id + '.webp';
-      if (still && still.getAttribute('src') !== pic) { still.src = pic; still.alt = T('The same figure with these muscles picked out in gold: {name}', { name: tabs[i].textContent.trim() }); }
+      var pic = ROOT + 'img/body-' + tabs[i].dataset.id + '.webp';
+      if (still && still.getAttribute('src') !== pic) { still.src = pic; still.alt = T('The same figure with these muscles shown in red: {name}', { name: tabs[i].textContent.trim() }); }
       if (window.LG3D && window.LG3D.current && window.LG3D.current.focus) window.LG3D.current.focus(LG.muscles);
       if (!quiet) try { history.replaceState(null, '', '#' + tabs[i].dataset.id); } catch (e) {}
     }

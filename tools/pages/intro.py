@@ -3,7 +3,7 @@ site/js/intro.js moves the pieces; site/css/site.css holds the black screen."""
 import json, os
 P = json.load(open(os.path.join(os.path.dirname(__file__), 'logo.json')))
 # The gym's logo carries the words ANYTIME FITNESS, which is also the registered name of another gym company.
-# False leaves those two words out of the opening and changes nothing else.
+# False leaves those two words out of the opening and the header mark, and changes nothing else.
 ANYTIME_FITNESS = True
 def g(cls, paths): return f'<g class="{cls}">' + ''.join(f'<path d="{d}"/>' for d in paths) + '</g>'
 HTML = ('<div class="intro-screen" aria-hidden="true" translate="no"><i class="intro-bg"></i><div class="intro-logo"><svg viewBox="-430 -410 860 910" fill="currentColor">'
@@ -19,5 +19,7 @@ SCRIPT = ("(function(d){d.classList.add('js');if(d.dataset.name!=='index'||locat
   "if(/^en/.test(d.lang)&&/^(hi|te|ta|ur|mr|kn)$/.test(l)){try{sessionStorage.setItem('lg-intro',p?'go':'in')}catch(e){}d.classList.add('intro','held');"
   "location.replace(l+'/'+(d.hasAttribute('data-html')||location.protocol==='file:'?'index.html':''));return}"
   "if(p)d.classList.add('intro')})(document.documentElement)")
-def emblem():   # the small mark in the header: the middle of the same logo, with a heavier ring so it holds at 40 pixels
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-330 -330 660 660"><circle r="317" fill="none" stroke="#000" stroke-width="20"/>' + ''.join(f'<path d="{d}"/>' for d in P['lords'] + P['gym'] + [P['fist']]) + '</svg>')
+def badge():   # the mark in the header: the whole logo, with rings and marks heavy enough to hold at 48 pixels
+    ring = lambda r: f'<circle r="{r}" fill="none" stroke="#000" stroke-width="12"/>'
+    words = P['top'] + (P['bottom'] if ANYTIME_FITNESS else []) + P['bar'] + P['star']
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-412 -412 824 824">' + ring(400) + ring(318.2) + ''.join(f'<path d="{d}"/>' for d in words + P['lords'] + P['gym'] + [P['fist']]) + '</svg>'

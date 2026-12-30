@@ -35,7 +35,7 @@ MAP = 'https://www.google.com/maps/search/?api=1&amp;query=LORDS+GYM+Alkapuri+Na
 HELLO = "Hello Lord's Gym, "
 TAG = "One life. Live fit."           # the slogan: header, home headline, footer
 USP = "Nagole's Transformation Centre"  # used for promotion
-UPDATED = '2026-12-29'  # shown to Google as the last change; set it when the text changes
+UPDATED = '2026-12-30'  # shown to Google as the last change; set it when the text changes
 #         id          name        its colour  file
 PAGES = [('wellness', 'Wellness', 'neon', 'wellness'), ('lifestyle', 'Lifestyle', 'mist', 'lifestyle'), ('training', 'Training', 'coal', 'training'), ('plan', 'The plan', 'gold', 'plan'), ('learn', 'Learn', 'black', 'knowledge-hub'), ('results', 'Results', 'ivory', 'results'), ('visit', 'Visit', 'cobalt', 'visit')]
 # Every page stays inside one family of colours, and the header and footer are the same ink on all of them. The families are in css/site.css.
@@ -92,13 +92,14 @@ def page(name, title, desc, body, robots='index, follow, max-image-preview:large
 {body.strip()}
 </main>
 {tips(name)}<footer class="foot" data-field="frame" data-cursor="plate">
-  <div class="foot-brand"><img src="img/disc-hub.webp" alt="Lord's Gym logo: a fist lifting a dumbbell" width="618" height="618" loading="lazy"><p>{L("One life.", "Live fit.")}</p></div>
-  <div class="foot-grid">
-    <div><h2>Lord's Gym, Nagole</h2><p>3rd Floor, above Silver Plate Multi Cuisine Restaurant, opposite Nakshatra Hospitals, Road No. 1, Sai Nagar, Alkapuri, Nagole, LB Nagar, Hyderabad 500068</p><ul><li><a href="tel:+916305814045">63058 14045</a></li><li><a href="tel:+916301204045">63012 04045</a></li><li><a href="{MAP}" target="_blank" rel="noopener">Directions</a></li><li><a href="https://www.instagram.com/lords_gym/" target="_blank" rel="noopener">Instagram @lords_gym</a></li></ul></div>
-    <div><h2>Train</h2><ul>{''.join(f'<li><a href="{k}.html">{v}</a></li>' for k, v in SHORT.items())}</ul></div>
-    <div><h2>Read</h2><ul>{''.join(f'<li><a href="learn/{k}.html">{BY[k]["t"]}</a></li>' for k in ('can-you-eat-rice-during-weight-loss', 'reduce-belly-fat-naturally', 'exercise-for-type-2-diabetes', 'exercise-for-pcos', 'strength-training-for-women'))}<li><a href="knowledge-hub.html">All {len(A)} articles</a></li></ul></div>
-    <div><h2>Ask</h2><ul><li><a href="why-lords-gym.html">Why Lord's Gym</a></li><li><a href="faq.html">Questions and answers</a></li></ul><h2 class="mt">Strong body. Strong mind. Strong life.</h2><p class="soft">Lord's Gym is a fitness and nutrition coaching centre, not a medical clinic. We do not diagnose, treat or cure any condition. If you have one, check with your doctor before you start or change an exercise routine.</p></div>
+  <div class="foot-brand"><img src="img/disc-hub.webp" alt="Lord's Gym logo: a fist lifting a dumbbell" width="618" height="618" loading="lazy"><p class="foot-say">{L("One life.", "Live fit.")}</p>
+    <div class="foot-about"><h2>About</h2><h3>Strong body. Strong mind. Strong life.</h3><p class="soft">Lord's Gym is a fitness and nutrition coaching centre, not a medical clinic. We do not diagnose, treat or cure any condition. If you have one, check with your doctor before you start or change an exercise routine.</p></div></div>
+  <div class="foot-links">
+    <div><h2>Train</h2><ul>{''.join(f'<li><a href="{k}.html">{SHORT[k]}</a></li>' for k in ('personal-training', 'weight-management', 'strength-training', 'womens-health'))}</ul></div>
+    <div><h2>Read</h2><ul>{''.join(f'<li><a href="learn/{k}.html">{t}</a></li>' for k, t in (('can-you-eat-rice-during-weight-loss', 'Rice and weight loss'), ('reduce-belly-fat-naturally', 'Belly fat'), ('exercise-for-type-2-diabetes', 'Type 2 diabetes')))}<li><a href="knowledge-hub.html">All {len(A)} articles</a></li></ul></div>
+    <div><h2>FAQ</h2><ul><li><a href="faq.html">Questions and answers</a></li><li><a href="why-lords-gym.html">Why Lord's Gym</a></li></ul></div>
   </div>
+  <div class="foot-at"><h2>Lord's Gym, Nagole</h2><p>3rd Floor, above Silver Plate Multi Cuisine Restaurant, opposite Nakshatra Hospitals, Road No. 1, Sai Nagar, Alkapuri, Nagole, LB Nagar, Hyderabad 500068</p><ul><li><a href="tel:+916305814045">63058 14045</a></li><li><a href="tel:+916301204045">63012 04045</a></li><li><a href="{MAP}" target="_blank" rel="noopener">Directions</a></li><li><a href="https://www.instagram.com/lords_gym/" target="_blank" rel="noopener">Instagram @lords_gym</a></li></ul></div>
   <nav class="foot-langs" aria-label="Languages">{''.join(f'<a href="{c + "/" if c != "en" else ""}%%FILE%%" hreflang="{c}-IN" lang="{c}" data-lang="{c}" translate="no">{n}</a>' for c, n, *_ in i18n.LANGS)}</nav>
   <div class="foot-end small soft"><p>© Lord's Gym, Nagole's Transformation Centre</p><p><a href="privacy.html">Privacy and credits</a></p></div>
 </footer>
@@ -108,7 +109,7 @@ def page(name, title, desc, body, robots='index, follow, max-image-preview:large
 '''
     DOCS[name] = doc
 ARROW = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-PEEK = dict(wellness='door-figure', lifestyle='day-ring', training='stage-statue', plan='plate', learn='disc-lunch', results='plate', visit='disc-both')
+PEEK = dict(wellness='body-door', lifestyle='day-ring', training='stage-statue', plan='plate', learn='disc-lunch', results='plate', visit='disc-both')
 FILE = {i: f for i, _, _, f in PAGES}; COLOUR = {i: c for i, _, c, _ in PAGES}
 def nxt(pid, field, title, line):
     return f'''
@@ -126,11 +127,11 @@ def L(*lines): return ''.join(f'<span>{x}</span> ' for x in lines).strip()
 # ------------------------------------------------------------------ home
 WHY = [('Training', 'A coach fixes your form before he adds weight. Train on your own, every other day with him, or one-to-one.'),
  ('Nutrition', 'The same coach holds a diploma in dietetics. He starts from your own kitchen: rice, dal, eggs, curd.'),
- ('Health', 'Sugar, thyroid, blood pressure, PCOS, fatty liver, menopause. We train you inside the limits your doctor sets, and never touch your medicines.'),
+ ('Health', 'Diabetes, thyroid, blood pressure, PCOS, fatty liver, menopause. We train you inside the limits your doctor sets, and never touch your medicines.'),
  ('Wellbeing', 'Sleep, stress and energy are part of every review. A good month is not only a heavier bar.'),
  ('Company', 'Skip a video and nobody knows. Skip a week here and you get a message.'),
  ('Honesty', 'No kilos by a date, no miracle powder, no fee you hear about later. We tell you what we cannot promise before you pay.')]
-tabs = [('wellness', 'Wellness', 'Sugar, thyroid, weight, BP'), ('lifestyle', 'Lifestyle', 'Sleep, food, stress, habits'), ('training', 'Training', 'Fat loss, muscle, first steps'), ('plan', 'The plan', 'Five steps, on repeat'), ('learn', 'Learn', f'{len(A)} straight answers'), ('results', 'Results', 'Members, before and after'), ('visit', 'Visit', 'Timings and directions')]
+tabs = [('wellness', 'Wellness', 'Diabetes, thyroid, weight, BP'), ('lifestyle', 'Lifestyle', 'Sleep, food, stress, habits'), ('training', 'Training', 'Fat loss, muscle, first steps'), ('plan', 'The plan', 'Five steps, on repeat'), ('learn', 'Learn', f'{len(A)} straight answers'), ('results', 'Results', 'Members, before and after'), ('visit', 'Visit', 'Timings and directions')]
 ASK = ['can-you-eat-rice-during-weight-loss', 'weight-loss-not-happening', 'exercise-for-type-2-diabetes', 'how-to-start-going-to-the-gym', 'why-muscle-mass-matters-with-age']
 page('index', "Gym in Nagole, Hyderabad | LORD'S GYM, One Life. Live Fit.", "Looking for a gym in Nagole? Strength training, personal coaching, weight management and practical nutrition guidance at LORD'S GYM, Sai Nagar, Alkapuri.", f"""
 <section class="home chapter" data-field="navy" data-cursor="dumbbell">
@@ -151,7 +152,7 @@ page('index', "Gym in Nagole, Hyderabad | LORD'S GYM, One Life. Live Fit.", "Loo
   <div class="doors-head"><h2 class="head" data-in>What brings you here?</h2><p class="lead soft" data-in>Lord's Gym is a gym and a wellness centre in Nagole, Hyderabad. Two kinds of people climb our stairs. Both get the same coach.</p></div>
   <div class="doors">
     <a class="door" href="training.html" data-field="black" data-cursor="kettlebell"><img class="door-photo" src="img/gym-turf.webp" alt="The floor at Lord's Gym: wooden boards, a turf lane, machines and treadmills" width="1060" height="596" loading="lazy"><i class="shade"></i><h3 class="sub">I want to get stronger</h3><p>Fat loss, muscle, or your first day in any gym.</p><span class="link">Go to training</span></a>
-    <a class="door" href="wellness.html" data-field="navy-3" data-cursor="heart"><img class="door-body" src="img/door-figure.webp" alt="" width="800" height="1200" loading="lazy"><h3 class="sub">My report worried me</h3><p>Sugar, thyroid, blood pressure, PCOS, weight.</p><span class="link">Go to wellness</span></a>
+    <a class="door" href="wellness.html" data-field="navy-3" data-cursor="heart"><img class="door-body" src="img/body-door.webp" alt="" width="800" height="1200" loading="lazy"><h3 class="sub">My report worried me</h3><p>Diabetes, thyroid, blood pressure, PCOS, weight.</p><span class="link">Go to wellness</span></a>
   </div>
 </section>
 <section class="coach" id="coach" data-field="navy" data-cursor="plate">
@@ -186,8 +187,8 @@ page('index', "Gym in Nagole, Hyderabad | LORD'S GYM, One Life. Live Fit.", "Loo
 # Kept short on purpose: what it is and why training matters here, then what can only be worked out in person.
 # How much, how often and which exercises stay with the coach; the general reading is in the Knowledge Hub.
 C = [
- ('sugar', 'High sugar', 'Diabetes and prediabetes', 'quads glutes hams lats', 'Working muscle takes sugar out of the blood, so the biggest muscles come first.', 'How hard, how often, and how to time it around your tablets and meals.', 'When do you take your tablets or insulin?'),
- ('thyroid', 'Slow thyroid', 'Hypothyroidism', 'shoulders hips glutes quads', 'A slow thyroid weakens the muscles for stairs, chairs and high shelves first.', 'Where to start so it does not exhaust you, and when to add weight.', 'When was your last thyroid test?'),
+ ('sugar', 'Diabetes', 'Diabetes and prediabetes', 'quads glutes hams lats', 'Working muscle takes sugar out of the blood, so the biggest muscles come first.', 'How hard, how often, and how to time it around your tablets and meals.', 'When do you take your tablets or insulin?'),
+ ('thyroid', 'Thyroid', 'Hypothyroidism', 'shoulders hips glutes quads', 'An underactive thyroid weakens the muscles for stairs, chairs and high shelves first.', 'Where to start so it does not exhaust you, and when to add weight.', 'When was your last thyroid test?'),
  ('weight', 'Weight', 'Overweight and obesity', 'quads glutes chest shoulders abs lats', 'Strength work helps you keep your muscle while the weight comes down.', 'Which lifts suit your knees and back, and what to change on your plate first.', 'What happened the last time you lost weight?'),
  ('bp', 'Blood pressure', 'Hypertension', 'quads forearms calves', 'Exercise can help bring resting pressure down. Holding your breath under a weight pushes it up.', 'Which lifts are safe at your reading, and how to breathe through them.', 'What was your last reading, and when?'),
  ('pcos', 'PCOS', 'PCOS and PCOD', 'glutes hams quads abs sides', 'Strength work and regular movement help, even before the scale changes.', 'Which days, which lifts, and a way of eating you can keep up.', 'What have you already tried, and what made you stop?'),
@@ -200,7 +201,7 @@ also = [('Cholesterol', 'high cholesterol'), ('Insulin resistance', 'insulin res
 page('wellness', "Diabetes, Thyroid, PCOS, BP Fitness in Nagole | LORD'S GYM", "Fitness and lifestyle support in Nagole, Hyderabad for diabetes, thyroid, PCOS, hypertension, obesity and fatty liver, alongside your doctor's care.", f'''
 <section class="well picker chapter" data-field="neon" data-cursor="heart">
   <div class="well-copy"><h1 class="hero-h">{L("Your report", "has a workout")}</h1><p class="lead">Pick what your doctor wrote down and see the muscles we would start with. The plan itself we make with you, in person.</p><div class="chips" role="tablist" aria-label="Health concerns">{tabsw}</div></div>
-  <div class="stage" data-stage="figure"><img src="img/fig-sugar.webp" alt="An anatomical figure in dark metal with the thighs, glutes and back muscles picked out in gold" width="640" height="980" fetchpriority="high"></div>
+  <div class="stage" data-stage="figure"><img src="img/body-sugar.webp" alt="An anatomical figure in dark metal with the thighs, glutes and back muscles shown in red" width="640" height="980" fetchpriority="high"></div>
   <div class="well-panel">{panels}</div>
   <p class="well-note small">Training supports your doctor's treatment. It does not replace it, and what suits you depends on your own health.</p>
 </section>
@@ -346,7 +347,7 @@ page('results', "Body Transformation Results in Nagole | LORD'S GYM Reviews", "R
 
 # ----------------------------------------------------------------- visit
 #        what the coach reads on WhatsApp    what the visitor taps
-WHICH = [('diabetes or high sugar', 'High sugar'), ('thyroid', 'Slow thyroid'), ('high blood pressure', 'Blood pressure'), ('PCOS', 'PCOS'), ('fatty liver', 'Fatty liver'), ('high cholesterol', 'Cholesterol'), ('a heart condition', 'Heart'), ('knee, back or joint pain', 'Knee, back or joints'), ('I will tell you in person', 'I will tell you in person')]
+WHICH = [('diabetes', 'Diabetes'), ('thyroid', 'Thyroid'), ('high blood pressure', 'Blood pressure'), ('PCOS', 'PCOS'), ('fatty liver', 'Fatty liver'), ('high cholesterol', 'Cholesterol'), ('a heart condition', 'Heart'), ('knee, back or joint pain', 'Knee, back or joints'), ('I will tell you in person', 'I will tell you in person')]
 Q = FAQ.pick(*FAQ.VISIT) + [('How do I find the best gym in Nagole for me?', 'Visit two or three: the big fitness club, the small fitness studio and your local gym, affordable and not. Go at the hour you would really train. See how crowded it is, whether anyone corrects a beginner, and whether you would want to come back. Then choose. We are happy to be compared.'), ('Nagole lo best gym edi?', 'Meeru roju velle gym ye best gym. Okasari vachi chudandi, coach tho matladandi, taruvatha decide cheyyandi.')]
 page('visit', "Contact LORD'S GYM | Gym in Nagole near Nakshatra Hospitals", "LORD'S GYM, Nagole: gym timings, contact number, directions and your first visit. Above Silver Plate, opposite Nakshatra Hospitals, Sai Nagar, Alkapuri.", f"""
 <section class="above chapter" data-field="cobalt" data-cursor="pin">
@@ -508,7 +509,7 @@ OLD = {'about': '/plan', 'our-coach': '/#coach', 'services': '/training#services
 assert not [k for k in OLD if k in DOCS], 'an old address would hide a real page'
 assert not [r[0] for rows in TIPS.values() for r in rows if r[0].split('#')[0][:-5] not in DOCS], 'a suggestion leads nowhere'
 assert not [k for k in TIPS if k not in DOCS]
-save('img/emblem.svg', INTRO.emblem())
+save('img/badge.svg', INTRO.badge())
 with open(OUT + '_headers', encoding='utf-8') as f: _h = f.read()
 save('_headers', re.sub(r"'sha256-[^']+'", "'sha256-" + base64.b64encode(hashlib.sha256(INTRO.SCRIPT.encode()).digest()).decode() + "'", _h))   # the browser runs only this one inline script
 save('_redirects', "# Old lordsgym.in addresses, each sent to its closest new page. Eight service pages and the Knowledge Hub keep their old address.\n# Read by both Cloudflare and Netlify.\n" + ''.join(f'/{k} {v} 301\n' for k, v in OLD.items()))

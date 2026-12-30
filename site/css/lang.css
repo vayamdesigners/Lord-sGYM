@@ -12,13 +12,13 @@
 :root[lang^="ur"] { --face: "Noto Nastaliq Urdu"; --big: .6; --tall: 2; --text: 2; }
 body { font-family: Jost, var(--face), "Nirmala UI", sans-serif; line-height: var(--text); }
 
-.hero-h, .head, .sub, #menu a, .foot-brand p, .stories h3, .bp b { text-transform: none; }
+.hero-h, .head, .sub, #menu a, .foot-say, .stories h3, .bp b { text-transform: none; }
 .hero-h, .head { letter-spacing: 0; line-height: 1; } .hero-h span, .head span { font-size: calc(1em * var(--big)); line-height: var(--tall); white-space: normal; }
-.sub, .why-list dt, .ledger-rows h3, .stories h3, .tabs b, .kh-list b, .level h3, .two dt, .faq summary, .langs h2, .moment h2, .tip b, .brand { letter-spacing: 0; line-height: var(--tall); }
+.sub, .why-list dt, .ledger-rows h3, .stories h3, .tabs b, .kh-list b, .level h3, .two dt, .faq summary, .langs h2, .moment h2, .tip b, .brand, .foot-about h3, .foot .foot-about h2 { letter-spacing: 0; line-height: var(--tall); }
 .moment h2 { text-transform: none; font-size: clamp(1.4rem, .8rem + 1.5vw, 2.3rem); margin: 0 0 6px; } .moment p { font-size: clamp(1rem, .9rem + .35vw, 1.2rem); line-height: 1.45; } .tip b { font-size: 1.04rem; }
 .sub { font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2.25rem); } .stories h3 { font-size: 1.85rem; } .why-list dt { font-size: clamp(1.5rem, 1rem + 1.5vw, 2.35rem); } .kh-list b { font-size: clamp(1.2rem, .95rem + .8vw, 1.65rem); }
 .lead, .small, .tabs span, .stories p, .msg, .chat-hints button, .cond dd, .level p, .dial-step p, .note p, .goal p { line-height: var(--text); } .lead { font-size: clamp(1.14rem, 1.02rem + .5vw, 1.42rem); max-width: 36ch; }
-.foot-brand p { font-size: clamp(1.8rem, 5vw, 5.6rem); line-height: var(--tall); letter-spacing: 0; } .brand span { line-height: 1.05; }
+.foot-say { font-size: clamp(1.8rem, 5vw, 5.6rem); line-height: var(--tall); letter-spacing: 0; } .brand span { line-height: 1.05; }
 .above .hero-h span { font-size: 1em; line-height: 1; text-transform: uppercase; }   /* the gym's name stays in Latin letters */
 .home .hero-h { font-size: clamp(3rem, min(7.2vw, 15svh), 9rem); }
 .bp b { font-size: 1.05rem; }
@@ -28,7 +28,7 @@ a[data-en]::after { content: "English"; display: inline-block; margin-inline-sta
 footer a[data-en]::after { content: "EN"; padding: .05em .5em; font-size: .72rem; opacity: .75; } .kh-list a[data-en] small::after { content: " · English"; }
 
 @media (max-width: 860px) {
-  .home .hero-h { font-size: 15.4vw; } :root[lang^="ta"] .home .hero-h, :root[lang^="kn"] .home .hero-h { font-size: 14.4vw; } .foot-brand p { font-size: 8.4vw; }
+  .home .hero-h { font-size: 15.4vw; } :root[lang^="ta"] .home .hero-h, :root[lang^="kn"] .home .hero-h { font-size: 14.4vw; } .foot-say { font-size: 8.4vw; }
   .nav-wa, .menu-btn { font-size: .95rem; }
   .kh-list b, .head span, .hero-h span, footer a, footer p { overflow-wrap: anywhere; }
 }
@@ -44,5 +44,5 @@ footer a[data-en]::after { content: "EN"; padding: .05em .5em; font-size: .72rem
 @media (max-width: 860px) { [dir="rtl"] .tip { left: 12px; } [dir="rtl"] .home .disc { left: auto; } [dir="rtl"] .chat { left: 8px; right: 8px; } }
 /* Tamil words are long: the header row on small laptops, and the word for "menu" on phones */
 @media (min-width: 1141px) and (max-width: 1280px) { :root[lang^="ta"] .nav { gap: 14px; } :root[lang^="ta"] .nav ul { gap: 14px; } :root[lang^="ta"] .nav li a, :root[lang^="ta"] .lang-btn { font-size: .92rem; } }
-@media (max-width: 460px) { :root[lang^="ta"] .nav { gap: 8px; } :root[lang^="ta"] .mk { width: 40px; height: 40px; } :root[lang^="ta"] .brand { gap: 7px; } :root[lang^="ta"] .brand span { font-size: .98rem; } :root[lang^="ta"] .nav-wa { padding-inline: 12px; font-size: .9rem; } :root[lang^="ta"] .menu-btn { font-size: .88rem; padding: 0 2px; } }
+@media (max-width: 460px) { :root[lang^="ta"] .nav { gap: 8px; } :root[lang^="ta"] .mk { width: 46px; height: 46px; } :root[lang^="ta"] .brand { gap: 7px; } :root[lang^="ta"] .brand span { font-size: .98rem; } :root[lang^="ta"] .nav-wa { padding-inline: 12px; font-size: .9rem; } :root[lang^="ta"] .menu-btn { font-size: .88rem; padding: 0 2px; } }
 @media (max-width: 380px) { :root[lang^="ta"] .menu-btn { font-size: .8rem; } }

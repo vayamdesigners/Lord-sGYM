@@ -37,9 +37,9 @@
   function fly() {
     if (flying) return; flying = true;
     var b = svg.getBoundingClientRect(), m = mark.getBoundingClientRect(), v = svg.viewBox.baseVal, ox = b.left - b.width * v.x / v.width, oy = b.top - b.height * v.y / v.height;
-    var s = m.width / 660 / (b.width / v.width), ms = (skipped ? 620 : 1150) / (seen ? 1.2 : 1), o = { duration: ms, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' };
-    $('.i-out', svg).animate([{ opacity: 1 }, { opacity: 0, offset: .5 }, { opacity: 0 }], o); $('.i-rib', svg).animate([{ opacity: 1 }, { opacity: 0, offset: .28 }, { opacity: 0 }], o);
-    $('.i-ring', svg).animate([{ strokeWidth: 10 }, { strokeWidth: 20 }], o); svg.animate([{ color: '#fff' }, { color: getComputedStyle(mark).color }], o);
+    var s = m.width / 824 / (b.width / v.width), ms = (skipped ? 620 : 1150) / (seen ? 1.2 : 1), o = { duration: ms, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' };
+    $('.i-disc', svg).animate([{ strokeWidth: 5, fillOpacity: 1 }, { strokeWidth: 12, fillOpacity: 0 }], o); $('.i-rib', svg).animate([{ opacity: 1 }, { opacity: 0, offset: .28 }, { opacity: 0 }], o);
+    $('.i-ring', svg).animate([{ strokeWidth: 10 }, { strokeWidth: 12 }], o); svg.animate([{ color: '#fff' }, { color: getComputedStyle(mark).color }], o);
     if (!me.ask) bg.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
     logo.animate([{ transform: 'none' }, { transform: 'translate(' + (m.left + m.width / 2 - ox) + 'px,' + (m.top + m.height / 2 - oy) + 'px) scale(' + s + ')' }], o).onfinish = function () {
       if (!me.ask) { drop(); return; }

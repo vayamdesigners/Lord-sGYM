@@ -95,7 +95,10 @@
     };
   }
   /* The muscle groups stored in models/muscles.glb (attribute _M: group number, ambient shade).
-     Order matters: it is the number in the file. at: a point on the muscle, out: which way it faces, name: the label. */
+     Order matters: it is the number in the file. at: a point on the muscle, out: which way it faces, name: the label.
+     FIBRE: which way each muscle's fibres run, for the body's left side (the right side is mirrored). Same order. */
+  var FIBRE = [[0, 1, 0], [0.16, 1, 0.02], [0.72, -0.66, 0.1], [0.2, 1, 0], [0.08, 1, 0], [0.06, 1, 0], [0.05, 1, 0], [0.42, -0.9, 0], [0, 1, 0], [0.62, 0.74, -0.1], [0.94, 0.26, -0.2], [0.6, 0.78, 0.1],
+    [0.9, 0.3, 0], [0.7, -0.68, 0.1], [0.05, 1, 0], [0.1, 1, 0], [0.2, -1, 0], [0.2, -1, 0], [0.18, -1, 0.1], [0.55, -0.6, 0.55]];
   var MUSCLES = [null,
     { id: 'quads', name: 'Front thighs', at: [0.104, 0.60, 0.10], out: [0.45, 0.89] },
     { id: 'glutes', name: 'Glutes', at: [0.10, 0.84, -0.11], out: [0.45, -0.89] },
@@ -124,8 +127,9 @@
       var lo = -0.03, hi = 1.68, v = st.cam.fov * Math.PI / 360, h = Math.atan(Math.tan(v) * aspect), mid = (lo + hi) / 2;
       st.cam.position.set(0, mid + 0.05, Math.max((hi - lo) / 2 / Math.tan(v), 0.40 / Math.tan(h)) + 0.12); st.cam.lookAt(0, mid, 0);
     };
-    key(st.scene, 0xffffff, 1.9, -2.2, 2.6, 3.6); key(st.scene, 0xffd9ee, 1.8, 3, 1.6, -2.6); key(st.scene, 0xffffff, 0.7, 2.6, 0.6, 3);
-    var level = { value: new Float32Array(N) }, goal = new Float32Array(N), hot = { value: new T.Color(0xe9ad4e) }, pulse = { value: 1 };
+    key(st.scene, 0xffffff, 1.9, -2.2, 2.6, 3.6); key(st.scene, 0xe6f4ff, 1.8, 3, 1.6, -2.6); key(st.scene, 0xffffff, 0.7, 2.6, 0.6, 3);
+    var level = { value: new Float32Array(N) }, goal = new Float32Array(N), pulse = { value: 1 };
+    var fibre = { value: FIBRE.map(function (f) { return new T.Vector3(f[0], f[1], f[2]).normalize(); }) };
     var yaw = -0.4, yawT = -0.4, off = 0, vel = 0, scroll = 0, time = 0, tags = [], P = new T.Vector3();
 
     // name tags that sit beside the lit muscles and hide while their side is turned away
@@ -185,15 +189,25 @@
     load('muscles').then(function (root) {
       each(root, function (o) {
         var m = o.material = new T.MeshPhysicalMaterial({ color: 0x3b3843, metalness: 0.35, roughness: 0.42, envMapIntensity: 1.0 });
+        var NOISE = 'float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n' +
+          'float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + 1.0), f.x), f.y), f.z); }';
+        /* Lit muscles look like living muscle: red flesh with a fine grain along the fibres and a slightly wet shine.
+           The grain is noise stretched along each muscle's own direction, so it needs no picture and no extra download. */
         m.onBeforeCompile = function (s) {
-          s.uniforms.uL = level; s.uniforms.uHot = hot; s.uniforms.uPulse = pulse;
-          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _m; uniform float uL[' + N + ']; varying float vLit; varying float vAo;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit = uL[int(_m.x + 0.5)]; vAo = _m.y / 255.0;');
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; varying float vAo; uniform vec3 uHot; uniform float uPulse;')
-            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb * (0.25 + 0.95 * vAo), uHot * (0.35 + 0.75 * vAo), vLit);')
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, vLit);')
-            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.92, vLit);')
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * vLit * vAo * 0.16 * uPulse;')
+          s.uniforms.uL = level; s.uniforms.uPulse = pulse; s.uniforms.uF = fibre;
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _m; uniform float uL[' + N + ']; uniform vec3 uF[' + N + ']; varying float vLit; varying float vAo; varying float vSkin; varying float vBlood; varying vec3 vP; varying vec3 vF;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nint g = int(_m.x + 0.5); vLit = uL[g]; vAo = _m.y / 255.0; vSkin = _m.x < 0.5 ? 0.0 : 1.0; vP = vec3(abs(position.x), position.yz); vF = uF[g]; vBlood = 0.97 + 0.11 * sin(vP.x * 41.0 + vP.y * 23.0) * sin(vP.y * 37.0 - vP.z * 29.0);');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', ['#include <common>', 'varying float vLit; varying float vAo; varying float vSkin; varying float vBlood; varying vec3 vP; varying vec3 vF; uniform float uPulse;',
+            NOISE].join('\n'))
+            .replace('#include <map_fragment>', ['#include <map_fragment>', 'float grain = 0.5; if (vSkin > 0.5) { vec3 fd = normalize(vF); float along = dot(vP, fd); vec3 across = vP - fd * along; grain = n3(across * 130.0 + fd * along * 4.5 + 40.0);',
+              'if (vLit > 0.01) grain = mix(grain, n3(across * 300.0 + fd * along * 8.0 + 70.0), 0.4); }',
+              'vec3 flesh = mix(vec3(0.150, 0.006, 0.014), vec3(0.440, 0.024, 0.044), smoothstep(0.16, 0.60, grain)); flesh = mix(flesh, vec3(0.770, 0.205, 0.235), smoothstep(0.52, 0.98, grain) * 0.60) * vBlood;',
+              'diffuseColor.rgb = mix(diffuseColor.rgb * (0.25 + 0.95 * vAo) * mix(1.0, 0.72 + 0.56 * grain, vSkin), flesh * (0.12 + 0.98 * vAo * vAo), vLit);'].join('\n'))
+            .replace('#include <normal_fragment_maps>', ['#include <normal_fragment_maps>', 'vec2 dg = vec2(dFdx(grain), dFdy(grain)) * vSkin * mix(0.10, 0.42, vLit); vec3 sx = normalize(dFdx(-vViewPosition)), sy = normalize(dFdy(-vViewPosition)), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);',
+              'normal = normalize(abs(det) * normal - sign(det) * (dg.x * r1 + dg.y * r2));'].join('\n'))
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.36, vLit);')
+            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.0, vLit);')
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += flesh * vLit * vAo * 0.10 * uPulse;')
             .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(0.15, 1.0, vAo); reflectedLight.directSpecular *= mix(0.3, 1.0, vAo);');
         };
       });

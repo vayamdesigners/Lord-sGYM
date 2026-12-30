@@ -44,8 +44,8 @@ The home page opens on black with only the gym's logo: the fist, LORD'S GYM, FIT
 
 - It takes about 7 seconds the first time and 4 to 5 after that. A tap, Enter or Escape skips it.
 - It plays every time someone arrives on the home page, from Google, a link or by typing the address, and when they reload it. It does not play when they come back to the home page from another page here, and it never plays on the other pages, so people who arrive from Google go straight to the answer.
-- The logo is drawn from `tools/pages/logo.json`, traced from the gym's own file. The movement and its timings are in `site/js/intro.js`.
-- "Anytime Fitness" is also the registered name of another gym company with clubs in Hyderabad. To drop those two words from the opening, set `ANYTIME_FITNESS = False` in `tools/pages/intro.py` and run the build.
+- The logo is drawn from `tools/pages/logo.json`, traced from the gym's own file. The same drawing is the mark in the header (`site/img/badge.svg`), written by the build. The movement and its timings are in `site/js/intro.js`.
+- "Anytime Fitness" is also the registered name of another gym company with clubs in Hyderabad. To drop those two words from the opening and the header mark, set `ANYTIME_FITNESS = False` in `tools/pages/intro.py` and run the build.
 
 ## Switch on the AI assistant
 
@@ -79,6 +79,7 @@ The header, footer and page frame are shared, so pages are written by a small Py
 | To change | Edit |
 | --- | --- |
 | A page, the header or the footer | `tools/pages/build.py` |
+| The colour of the lit muscles | `site/js/stage3d.js`, the line that starts `vec3 flesh`. The still pictures `site/img/body-*.webp` are photographs of that figure, so they need redoing with it |
 | A Knowledge Hub article, or add one | `tools/pages/articles.py` |
 | A service page | `tools/pages/services.py` |
 | A question or answer, on the FAQ page and in the chat | `tools/pages/faq.py` |
